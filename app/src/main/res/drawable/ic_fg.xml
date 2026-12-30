@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- hat -->
+    <path android:fillColor="#F2F2F4" android:pathData="M41,26 C42,23 45,22.5 48,24 C52,25.5 56,25.5 60,24 C63,22.5 66,23 67,26 L71,40 L37,40 Z"/>
+    <path android:fillColor="#F2F2F4" android:pathData="M29,42 Q54,37 79,42 Q81,44 79,45.5 Q54,42 29,45.5 Q27,44 29,42 Z"/>
+    <!-- round glasses -->
+    <path android:strokeColor="#F2F2F4" android:strokeWidth="2.6" android:pathData="M35,55 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 M57,55 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 M51,54 Q54,51 57,54"/>
+    <!-- LX monogram -->
+    <path android:strokeColor="#F2F2F4" android:strokeWidth="3" android:strokeLineCap="square" android:pathData="M43,68 L43,83 L56,83 M50,68 L64,83 M64,68 L50,83"/>
+</vector>
