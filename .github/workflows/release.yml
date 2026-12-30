@@ -21,6 +21,7 @@ jobs:
           echo "$(grep -i '256' /tmp/xray.dgst | awk '{print $NF}')  /tmp/xray.zip" | sha256sum -c -
           mkdir -p app/src/main/jniLibs/arm64-v8a
           unzip -p /tmp/xray.zip xray > app/src/main/jniLibs/arm64-v8a/libxray.so
+          curl -sSfL https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt > app/src/main/assets/words.txt
           curl -sSfL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts | awk '$1=="0.0.0.0" && $2!="0.0.0.0" {print $2}' > app/src/main/assets/blocklist.txt
       - name: Signing key
         env:

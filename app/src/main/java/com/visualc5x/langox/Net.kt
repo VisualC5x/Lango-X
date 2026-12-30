@@ -14,10 +14,6 @@ import org.json.JSONObject
 import org.torproject.jni.TorService
 import java.io.File
 
-/**
- * Modes: direct, proxy, config (Xray), tor.
- * Any mode other than direct fails closed: if the tunnel is not running, pages do not load.
- */
 object Net {
     private const val XRAY_PORT = 17890
     private const val TOR_PORT = 17891
@@ -28,7 +24,6 @@ object Net {
     private var ready = false
     private val pending = mutableListOf<() -> Unit>()
 
-    /** Runs the action only after the proxy rule is in force, so no request can slip out early. */
     fun whenReady(action: () -> Unit) { if (ready) action() else pending.add(action) }
     private fun done() {
         ready = true
@@ -47,21 +42,21 @@ object Net {
             when (mode) {
                 "proxy" -> { startXray(c, proxyOutbound(Store.str("proxy"))); route(XRAY_PORT) }
                 "config" -> {
-                    val cfg = Store.list("configs").getOrNull(Store.str("active", "0").toInt()) ?: error("کانفیگی انتخاب نشده")
+                    val cfg = Store.list("configs").getOrNull(Store.str("active", "0").toInt()) ?: error("No config selected")
                     startXray(c, parse(cfg.getString("link"))); route(XRAY_PORT)
                 }
                 "tor" -> { startTor(c); route(TOR_PORT) }
                 else -> route(0)
             }
         } catch (e: Exception) {
-            error = e.message ?: "خطای اتصال"
-            route(9) // dead port: block instead of leaking
+            error = e.message ?: "Connection error"
+            route(9)
         }
     }
 
     private fun route(port: Int) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-            if (port != 0) error = "WebView گوشی از پروکسی پشتیبانی نمی‌کند؛ آن را به‌روز کنید"
+            if (port != 0) error = "Your WebView does not support proxies. Please update it"
             done()
             return
         }
@@ -71,15 +66,13 @@ object Net {
             ProxyConfig.Builder().addProxyRule("socks5://127.0.0.1:$port").build(), main) { done() }
     }
 
-    /** False when a protected mode cannot be enforced on this device. */
     fun safeToLoad() = Store.str("mode", "direct") == "direct" ||
         WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)
 
     private fun startTor(c: Context) {
         var rc = "SocksPort 127.0.0.1:$TOR_PORT\n"
-        // Optional: reach Tor through the selected config, useful where Tor is blocked.
         if (Store.flag("torChain", false)) {
-            val cfg = Store.list("configs").getOrNull(Store.str("active", "0").toInt()) ?: error("کانفیگی انتخاب نشده")
+            val cfg = Store.list("configs").getOrNull(Store.str("active", "0").toInt()) ?: error("No config selected")
             startXray(c, parse(cfg.getString("link")))
             rc += "Socks5Proxy 127.0.0.1:$XRAY_PORT\n"
         }
@@ -91,13 +84,12 @@ object Net {
 
     private fun startXray(c: Context, outbound: JSONObject) {
         val bin = File(c.applicationInfo.nativeLibraryDir, "libxray.so")
-        if (!bin.exists()) error("هسته Xray در برنامه نیست")
+        if (!bin.exists()) error("Xray core is missing")
         outbound.optJSONObject("streamSettings")?.put("sockopt", JSONObject().put("domainStrategy", "UseIP"))
             ?: outbound.put("streamSettings", JSONObject().put("sockopt", JSONObject().put("domainStrategy", "UseIP")))
         val config = JSONObject()
             .put("log", JSONObject().put("loglevel", "none"))
             .put("dns", JSONObject().put("servers", JSONArray()
-                // "+local" queries go out directly, encrypted, and cannot loop through the proxy itself.
                 .put("https+local://1.1.1.1/dns-query").put("https+local://8.8.8.8/dns-query").put("tcp+local://8.8.8.8")))
             .put("inbounds", JSONArray().put(JSONObject()
                 .put("listen", "127.0.0.1").put("port", XRAY_PORT).put("protocol", "socks")
@@ -112,11 +104,10 @@ object Net {
     private fun server(vararg pairs: Pair<String, Any>) = JSONObject().apply { pairs.forEach { put(it.first, it.second) } }
     private fun b64(s: String) = String(Base64.decode(s.replace('-', '+').replace('_', '/'), Base64.DEFAULT))
 
-    /** socks5://user:pass@host:port or http://host:port */
     private fun proxyOutbound(link: String): JSONObject {
         val u = Uri.parse(if (link.contains("://")) link.trim() else "socks5://" + link.trim())
-        val host = u.host ?: error("آدرس پروکسی نادرست است")
-        if (u.port <= 0) error("پورت پروکسی را وارد کنید")
+        val host = u.host ?: error("Invalid proxy address")
+        if (u.port <= 0) error("Add the proxy port")
         val s = server("address" to host, "port" to u.port)
         u.userInfo?.let {
             s.put("users", JSONArray().put(server("user" to it.substringBefore(':'), "pass" to it.substringAfter(':', ""))))
@@ -125,7 +116,6 @@ object Net {
             "settings" to server("servers" to JSONArray().put(s)))
     }
 
-    /** Parses vless, vmess, trojan and ss share links into an Xray outbound. */
     fun parse(raw: String): JSONObject {
         val link = raw.trim()
         if (link.startsWith("vmess://")) {
@@ -148,8 +138,8 @@ object Net {
             return server("protocol" to "shadowsocks", "settings" to server("servers" to JSONArray().put(s)))
         }
         val u = Uri.parse(link)
-        val id = u.userInfo ?: error("لینک کانفیگ نادرست است")
-        val host = u.host ?: error("آدرس سرور ندارد")
+        val id = u.userInfo ?: error("Invalid config link")
+        val host = u.host ?: error("Server address missing")
         val st = stream { u.getQueryParameter(it).orEmpty() }
         return when (u.scheme) {
             "vless" -> {
@@ -163,7 +153,7 @@ object Net {
                 val s = server("address" to host, "port" to u.port, "password" to id)
                 server("protocol" to "trojan", "settings" to server("servers" to JSONArray().put(s)), "streamSettings" to st)
             }
-            else -> error("این نوع لینک پشتیبانی نمی‌شود")
+            else -> error("Unsupported link type")
         }
     }
 

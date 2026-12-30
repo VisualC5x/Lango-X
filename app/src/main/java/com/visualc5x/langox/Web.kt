@@ -15,10 +15,11 @@ object AdBlock {
         hosts = try { c.assets.open("blocklist.txt").bufferedReader().useLines { it.toHashSet() } }
         catch (e: Exception) { emptySet() }
     }.start()
+    val count = java.util.concurrent.atomic.AtomicInteger()
     fun blocked(host: String): Boolean {
         var h = host
         while (h.contains('.')) {
-            if (h in hosts) return true
+            if (h in hosts) { count.incrementAndGet(); return true }
             h = h.substringAfter('.')
         }
         return false
@@ -43,13 +44,11 @@ object Web {
             displayZoomControls = false
             useWideViewPort = true
             loadWithOverviewMode = true
-            // Do not identify the device model or the WebView.
             userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" +
                 (Regex("Chrome/(\\d+)").find(userAgentString)?.groupValues?.get(1) ?: "130") + ".0.0.0 Mobile Safari/537.36"
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            // WebRTC can reveal the real address behind a proxy.
             var js = "const hide=(o,k,v)=>{try{Object.defineProperty(o,k,{get:()=>v,configurable:false})}catch(e){}};" +
                 "for(const k of ['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel'])hide(window,k,undefined);" +
                 "hide(Navigator.prototype,'globalPrivacyControl',true);"
@@ -58,7 +57,6 @@ object Web {
         }
     }
 
-    // Common values for every user, plus slight random noise in canvas reads.
     private const val FINGERPRINT =
         "hide(Navigator.prototype,'hardwareConcurrency',8);hide(Navigator.prototype,'deviceMemory',8);" +
         "hide(Navigator.prototype,'languages',Object.freeze(['en-US','en']));hide(Navigator.prototype,'language','en-US');" +
@@ -73,7 +71,6 @@ object Web {
     private val trackers = setOf("fbclid", "gclid", "dclid", "msclkid", "yclid", "igshid", "mc_eid", "twclid")
     val headers = mapOf("DNT" to "1", "Sec-GPC" to "1")
 
-    /** Applies HTTPS-only and removes tracking parameters. */
     fun clean(url: String): String {
         var u = Uri.parse(url)
         if (u.scheme == "http" && Store.flag("https", true)) u = u.buildUpon().scheme("https").build()
@@ -91,7 +88,6 @@ object Web {
                 return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
             return null
         }
-        // Never hand links to other apps.
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
             if (r.url.scheme != "http" && r.url.scheme != "https") return true
             if (!r.isForMainFrame || r.method != "GET") return false

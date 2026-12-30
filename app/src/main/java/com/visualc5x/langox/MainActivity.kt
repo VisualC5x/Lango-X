@@ -1,6 +1,10 @@
 package com.visualc5x.langox
 
-import android.app.*
+import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
@@ -11,36 +15,36 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.*
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import android.webkit.PermissionRequest
-import android.webkit.GeolocationPermissions
+import android.widget.*
 import org.json.JSONArray
 import org.json.JSONObject
 
-class Tab(var web: WebView? = null, var title: String = "تب جدید", var url: String = "", var icon: Bitmap? = null)
+class Tab(var web: WebView? = null, var title: String = "New tab", var url: String = "", var icon: Bitmap? = null)
 
 class MainActivity : Activity() {
     private val tabs = mutableListOf<Tab>()
     private var cur = 0
     private var sub = 0
     private var unlocked = false
+    private var asking = false
     private lateinit var content: FrameLayout
     private lateinit var address: EditText
     private lateinit var tabButton: TextView
     private lateinit var progress: ProgressBar
+    private lateinit var hintBar: TextView
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(null)
-        // Keep pages out of screenshots and the recent apps preview.
         if (Store.flag("secure", true)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         highRefresh()
         if (Store.flag("restore", false)) {
@@ -65,34 +69,33 @@ class MainActivity : Activity() {
         notification()
     }
 
-    private var internal = false
-    private var asking = false
-
     private fun askPassword() {
         if (asking) return
         asking = true
         unlocked = false
         content.visibility = View.INVISIBLE
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        val d = AlertDialog.Builder(this).setTitle("رمز Lango X").setView(input).setCancelable(false)
-            .setMessage("اگر رمز را فراموش کرده‌اید، برنامه را پاک و دوباره نصب کنید.")
-            .setPositiveButton("ورود", null).setNegativeButton("خروج") { _, _ -> finishAndRemoveTask() }.show()
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val wait = (Store.str("lockUntil", "0").toLong() - System.currentTimeMillis()) / 1000
-            when {
-                wait > 0 -> input.error = "$wait ثانیه صبر کنید"
-                Store.checkPassword(input.text.toString()) -> {
-                    Store.set("fails", "0"); asking = false; d.dismiss(); start()
+        Kit.closeAll()
+        Kit.panel(this, "Unlock Lango X", R.drawable.i_lock, cancelable = false) { body, d ->
+            val input = Kit.field(this, "Password", type = InputType.TYPE_TEXT_VARIATION_PASSWORD)
+            body.addView(input, Ui.row(this, body))
+            body.addView(Ui.text(this, "Forgot it? Uninstall the app. All data is erased.", 11.5f, Ui.DIM), Ui.row(this, body))
+            body.addView(Kit.button(this, "Unlock", R.drawable.i_key) {
+                val wait = (Store.str("lockUntil", "0").toLong() - System.currentTimeMillis()) / 1000
+                when {
+                    wait > 0 -> input.error = "Wait $wait seconds"
+                    Store.checkPassword(input.text.toString()) -> {
+                        Store.set("fails", "0"); asking = false; d.dismiss(); start()
+                    }
+                    else -> {
+                        val fails = Store.str("fails", "0").toInt() + 1
+                        Store.set("fails", fails.toString())
+                        if (fails >= 3) Store.set("lockUntil", (System.currentTimeMillis() + (fails - 2) * 30_000L).toString())
+                        input.error = "Wrong password"
+                    }
                 }
-                else -> {
-                    val fails = Store.str("fails", "0").toInt() + 1
-                    Store.set("fails", fails.toString())
-                    // Each wrong try after the third waits longer.
-                    if (fails >= 3) Store.set("lockUntil", (System.currentTimeMillis() + (fails - 2) * 30_000L).toString())
-                    input.error = "رمز اشتباه است"
-                }
+            }, Ui.row(this, body, top = 12))
+            d.setOnKeyListener { _, code, _ ->
+                if (code == KeyEvent.KEYCODE_BACK) { moveTaskToBack(true); true } else false
             }
         }
     }
@@ -103,71 +106,76 @@ class MainActivity : Activity() {
         setImageDrawable(Ui.icon(context, res))
         contentDescription = label
         background = null
-        minimumWidth = dp(42); minimumHeight = dp(42)
+        minimumWidth = dp(40); minimumHeight = dp(42)
         setOnClickListener { onClick() }
+    }
+
+    private fun input(hint: String, onGo: (String) -> Unit) = EditText(this).apply {
+        this.hint = hint
+        setSingleLine()
+        textSize = 14f
+        typeface = Ui.font(context)
+        setTextColor(Ui.FG); setHintTextColor(Ui.DIM)
+        imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        setOnEditorActionListener { _, _, _ -> onGo(text.toString()); true }
     }
 
     private fun build() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Ui.BG); fitsSystemWindows = true }
         val bar = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(6), dp(6), dp(6)) }
-        address = EditText(this).apply {
-            hint = "جستجو یا آدرس"
-            setSingleLine()
-            textSize = 14f
-            typeface = Ui.font(context)
-            setTextColor(Ui.FG); setHintTextColor(Ui.DIM)
+        address = input("Search or enter address") { go(it) }.apply {
             background = Ui.box(context, radius = 22)
             setPadding(dp(16), dp(10), dp(16), dp(10))
-            imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setOnEditorActionListener { _, _, _ -> go(text.toString()); true }
         }
         tabButton = Ui.text(this, "1", 13f).apply {
             gravity = Gravity.CENTER; background = Ui.box(context, radius = 10); setOnClickListener { showTabs() }
         }
-        bar.addView(button(R.drawable.i_home, "خانه") { open("") })
+        bar.addView(button(R.drawable.i_house, "Home") { open("") })
         bar.addView(address, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        bar.addView(tabButton, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(6) })
-        bar.addView(button(R.drawable.i_more_vertical, "منو") { menu() })
+        bar.addView(tabButton, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(6) })
+        bar.addView(button(R.drawable.i_more_vertical, "Menu") { menu() })
+        bar.addView(button(R.drawable.i_settings, "Settings") { settings() })
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        hintBar = Ui.text(this, "", 13f).apply {
+            background = Ui.box(context, radius = 14)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            visibility = View.GONE
+            Ui.withIcon(this, R.drawable.i_search, 16)
+        }
         content = FrameLayout(this)
         root.addView(bar)
         root.addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, dp(2)))
+        root.addView(hintBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { marginStart = dp(8); marginEnd = dp(8) })
         root.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         setContentView(root)
     }
 
-    private fun menu() {
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)) }
-        val d = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(list) }).create()
-        fun row(res: Int, label: String, action: () -> Unit) {
-            val v = Ui.text(this, label).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                background = Ui.box(context)
-                setPadding(dp(16), dp(14), dp(16), dp(14))
-                setOnClickListener { d.dismiss(); action() }
-            }
-            Ui.withIcon(v, res)
-            list.addView(v, Ui.row(this, list))
-        }
-        row(R.drawable.i_settings, "تنظیمات") { internal = true; startActivity(Intent(this, SettingsActivity::class.java)) }
-        row(R.drawable.i_plus, "تب جدید") { newTab() }
-        row(R.drawable.i_rotate_cw, "بارگذاری دوباره") { tabs[cur].web?.reload() }
-        row(R.drawable.i_picture_in_picture_2, "پنجره شناور") { float() }
-        row(R.drawable.i_bookmark_plus, "افزودن به میانبرها") { addShortcut(tabs[cur].title, tabs[cur].url) }
-        row(R.drawable.i_user_x, "هویت جدید") { newIdentity() }
-        row(R.drawable.i_shield, "بررسی IP") { newTab(); open("https://check.torproject.org") }
-        row(R.drawable.i_flame, "پاک‌سازی و خروج") { panic() }
-        d.show()
+    private fun settings() {
+        SettingsPanel(this) { if (unlocked) { show(cur); notification() } }.show()
     }
 
-    /** Closes every tab, erases site data and restarts the tunnel. */
+    private fun ic(res: Int) = Ui.icon(this, res)
+
+    private fun menu() = Kit.list(this, "Menu", R.drawable.i_more_vertical, listOf(
+        Item(ic(R.drawable.i_plus), "New tab") { newTab() },
+        Item(ic(R.drawable.i_rotate_cw), "Reload") { tabs[cur].web?.reload() },
+        Item(ic(R.drawable.i_arrow_right), "Forward") { tabs[cur].web?.goForward() },
+        Item(ic(R.drawable.i_picture_in_picture_2), "Floating window") { float() },
+        Item(ic(R.drawable.i_bookmark_plus), "Add to shortcuts") { addShortcut(tabs[cur].title, tabs[cur].url) },
+        Item(ic(R.drawable.i_user_x), "New identity") { newIdentity() },
+        Item(ic(R.drawable.i_shield_check), "Check my IP") { ipCheck() },
+        Item(ic(R.drawable.i_power), "Wipe and exit") { panic() },
+    ), fromTop = true)
+
+    private fun ipCheck() { newTab(); open("https://check.torproject.org") }
+
     private fun newIdentity() {
         stopService(Intent(this, FloatService::class.java))
         clearSession()
         Net.apply(applicationContext)
         show(0)
-        toast("نشست تازه شروع شد")
+        Kit.toast(this, "Fresh session started")
     }
 
     private fun clearSession() {
@@ -180,20 +188,36 @@ class MainActivity : Activity() {
         Store.set("tabs", "[]")
     }
 
+    private fun hideKeyboard(v: View) {
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
+        v.clearFocus()
+    }
+
     private fun go(text: String) {
         if (text.isBlank()) return
-        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(address.windowToken, 0)
-        address.clearFocus()
+        hideKeyboard(address)
         open(Search.resolve(text, sub))
+        if (!Store.flag("suggest", true)) return
+        Thread {
+            val fixed = Suggest.fix(text) ?: return@Thread
+            runOnUiThread {
+                if (isDestroyed || !unlocked) return@runOnUiThread
+                hintBar.text = "Did you mean: $fixed ?"
+                hintBar.visibility = View.VISIBLE
+                Ui.fadeIn(hintBar)
+                hintBar.setOnClickListener { hintBar.visibility = View.GONE; open(Search.resolve(fixed, sub)) }
+            }
+        }.start()
     }
 
     private fun open(url: String) {
+        hintBar.visibility = View.GONE
         val t = tabs[cur]
         if (url.isEmpty()) {
-            t.web?.destroy(); t.web = null; t.url = ""; t.title = "تب جدید"; t.icon = null
+            t.web?.destroy(); t.web = null; t.url = ""; t.title = "New tab"; t.icon = null
             show(cur); return
         }
-        if (!Net.safeToLoad()) { toast(Net.error); return }
+        if (!Net.safeToLoad()) { Kit.toast(this, Net.error); return }
         val target = Web.clean(url)
         t.url = target
         val web = t.web ?: makeWeb(t)
@@ -206,16 +230,15 @@ class MainActivity : Activity() {
         w.webViewClient = object : Web.Client() {
             override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) {
                 t.url = url
-                if (t === tabs[cur]) address.setText(url)
+                if (t === tabs.getOrNull(cur)) address.setText(url)
             }
         }
         w.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(v: WebView, p: Int) {
-                if (t === tabs[cur]) { progress.progress = p; progress.visibility = if (p < 100) View.VISIBLE else View.INVISIBLE }
+                if (t === tabs.getOrNull(cur)) { progress.progress = p; progress.visibility = if (p < 100) View.VISIBLE else View.INVISIBLE }
             }
             override fun onReceivedTitle(v: WebView, title: String) { t.title = title }
             override fun onReceivedIcon(v: WebView, icon: Bitmap) { t.icon = icon }
-            // Sites never get camera, microphone or location.
             override fun onPermissionRequest(request: PermissionRequest) = request.deny()
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
                 callback.invoke(origin, false, false)
@@ -223,8 +246,8 @@ class MainActivity : Activity() {
     }
 
     private fun show(i: Int) {
-        cur = i
-        val t = tabs[i]
+        cur = i.coerceIn(0, tabs.size - 1)
+        val t = tabs[cur]
         tabButton.text = tabs.size.toString()
         address.setText(t.url)
         progress.visibility = View.INVISIBLE
@@ -242,132 +265,179 @@ class MainActivity : Activity() {
     private fun home(): View {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(48), dp(24), dp(24))
+            setPadding(dp(18), dp(28), dp(18), dp(28))
         }
         col.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_fg)
-            background = Ui.box(context, 0xFF000000.toInt(), 36)
-        }, LinearLayout.LayoutParams(dp(128), dp(128)))
-        col.addView(Ui.text(this, "Lango X", 34f).apply { typeface = Ui.brand(context) }, Ui.row(this, col, WRAP_CONTENT, 18))
-        col.addView(Ui.text(this, "بدون تاریخچه · " + mapOf("direct" to "اتصال مستقیم", "proxy" to "پروکسی",
-            "config" to "کانفیگ", "tor" to "Tor")[Store.str("mode", "direct")], 12f, Ui.DIM), Ui.row(this, col, WRAP_CONTENT, 4))
+            background = Ui.box(context, 0xFF000000.toInt(), 32)
+        }, LinearLayout.LayoutParams(dp(112), dp(112)))
+        col.addView(Ui.text(this, "Lango X", 32f).apply { typeface = Ui.brand(context) }, Ui.row(this, col, WRAP_CONTENT, 14))
+        col.addView(View(this).apply { setBackgroundColor(Ui.FG) }, LinearLayout.LayoutParams(dp(120), dp(3)).apply { topMargin = dp(4) })
+        col.addView(Ui.text(this, "Super Private Browser", 12f, Ui.DIM), Ui.row(this, col, WRAP_CONTENT, 8))
         if (Net.error.isNotEmpty()) col.addView(Ui.text(this, Net.error, 13f, 0xFFE5A0A0.toInt()), Ui.row(this, col, WRAP_CONTENT))
 
-        val search = EditText(this).apply {
-            hint = "جستجو با " + Search.current().name
-            setSingleLine(); textSize = 15f; typeface = Ui.font(context)
-            setTextColor(Ui.FG); setHintTextColor(Ui.DIM)
-            background = Ui.box(context, radius = 28)
-            setPadding(dp(22), dp(16), dp(22), dp(16))
-            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-            setOnEditorActionListener { _, _, _ -> go(text.toString()); true }
+        val searchBox = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = Ui.box(context, radius = 30)
+            setPadding(dp(8), dp(6), dp(6), dp(6))
         }
-        search.setCompoundDrawablesRelative(null, null, Ui.icon(this, R.drawable.i_search, 22), null)
-        search.setOnTouchListener { v, e ->
-            val rtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            val onIcon = if (rtl) e.x < dp(56) else e.x > v.width - dp(56)
-            if (e.action == MotionEvent.ACTION_UP && onIcon) { go(search.text.toString()); true } else false
-        }
-        col.addView(search, Ui.row(this, col, top = 24))
+        val engines = Search.all()
+        searchBox.addView(Kit.expander(this, Search.badge(Search.current()), Search.current().name) { closed ->
+            Kit.list(this, "Search engine", R.drawable.i_globe, engines.map { e ->
+                Item(Search.badge(e), e.name, selected = e.name == Search.current().name) { Store.set("engine", e.name); show(cur) }
+            }, onClose = closed)
+        })
+        val search = input("Search privately") { go(it) }.apply { background = null; setPadding(dp(10), dp(10), dp(6), dp(10)) }
+        searchBox.addView(search, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        searchBox.addView(button(R.drawable.i_search, "Search") { go(search.text.toString()) })
+        col.addView(searchBox, Ui.row(this, col, top = 22))
 
+        val kinds = listOf(R.drawable.i_globe, R.drawable.i_image, R.drawable.i_video, R.drawable.i_newspaper)
         val chips = LinearLayout(this).apply { gravity = Gravity.CENTER }
         val views = mutableListOf<TextView>()
         fun paint() = views.forEachIndexed { i, v -> v.alpha = if (i == sub) 1f else 0.45f }
         Search.subs.forEachIndexed { i, s ->
             val chip = Ui.chip(this, s) { sub = i; paint() }
+            chip.setCompoundDrawablesRelative(Ui.icon(this, kinds[i], 14), null, null, null)
+            chip.compoundDrawablePadding = dp(5)
+            chip.setPadding(dp(9), dp(8), dp(10), dp(8))
             views.add(chip)
-            chips.addView(chip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(3); marginEnd = dp(3) })
+            chips.addView(chip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(2); marginEnd = dp(2) })
         }
         paint()
         col.addView(chips, Ui.row(this, col, top = 12))
-        col.addView(Ui.chip(this, "موتور جستجو: " + Search.current().name) {
-            val names = Search.all().map { it.name }.toTypedArray()
-            AlertDialog.Builder(this).setItems(names) { _, i -> Store.set("engine", names[i]); show(cur) }.show()
-        }.also { Ui.withIcon(it, R.drawable.i_globe, 16) }, Ui.row(this, col, WRAP_CONTENT, 12))
 
-        val grid = GridLayout(this).apply { columnCount = 4 }
-        val shortcuts = Store.list("shortcuts")
-        shortcuts.forEachIndexed { i, s ->
-            val name = s.getString("name")
-            grid.addView(tile(name.take(1).uppercase(), name, { open(s.getString("url")) }) {
-                AlertDialog.Builder(this).setMessage("$name حذف شود؟")
-                    .setPositiveButton("حذف") { _, _ -> Store.saveList("shortcuts", shortcuts.filterIndexed { x, _ -> x != i }); show(cur) }
-                    .setNegativeButton("نه", null).show()
-            })
+        label(col, "QUICK ACTIONS")
+        grid(col, listOf(
+            Triple(ic(R.drawable.i_plus), "New tab") { newTab() },
+            Triple(ic(R.drawable.i_copy), "Tabs") { showTabs() },
+            Triple(ic(R.drawable.i_user_x), "Identity") { newIdentity() },
+            Triple(ic(R.drawable.i_shield_check), "My IP") { ipCheck() },
+            Triple(ic(R.drawable.i_picture_in_picture_2), "Float") { float() },
+            Triple(ic(R.drawable.i_key), "Lock") { lockNow() },
+            Triple(ic(R.drawable.i_settings), "Settings") { settings() },
+            Triple(ic(R.drawable.i_power), "Exit") { panic() },
+        ))
+
+        label(col, "CONNECTION")
+        val modes = listOf("direct" to "Direct", "proxy" to "Proxy", "config" to "Config", "tor" to "Tor")
+        val now = modes.firstOrNull { it.first == Store.str("mode", "direct") } ?: modes[0]
+        val status = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = Ui.box(context)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        if (shortcuts.size < 10) grid.addView(tile("＋", "افزودن", { addShortcut("", "") }))
-        col.addView(grid, Ui.row(this, col, WRAP_CONTENT, 28))
+        status.addView(Kit.expander(this, ic(R.drawable.i_route), now.second) { closed ->
+            Kit.list(this, "Connection", R.drawable.i_route, modes.map { m ->
+                Item(ic(R.drawable.i_network), m.second, selected = m == now) {
+                    Store.set("mode", m.first); Net.apply(applicationContext); show(cur)
+                }
+            }, onClose = closed)
+        })
+        status.addView(Ui.text(this, "${AdBlock.count.get()} trackers blocked", 12f, Ui.DIM).apply { gravity = Gravity.END },
+            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        col.addView(status, Ui.row(this, col))
+
+        label(col, "SHORTCUTS")
+        val shortcuts = Store.list("shortcuts")
+        val tiles = shortcuts.mapIndexed { i, s ->
+            val name = s.getString("name")
+            val letter: android.graphics.drawable.Drawable = Badge(name.take(1).uppercase(), Search.color(name))
+            Triple(letter, name) { open(s.getString("url")) }
+        }.toMutableList()
+        if (shortcuts.size < 10) tiles.add(Triple(ic(R.drawable.i_plus), "Add") { addShortcut("", "") })
+        grid(col, tiles) { i ->
+            if (i >= shortcuts.size) return@grid
+            Kit.list(this, shortcuts[i].getString("name"), R.drawable.i_bookmark_plus, listOf(
+                Item(ic(R.drawable.i_trash_2), "Remove shortcut") {
+                    Store.saveList("shortcuts", shortcuts.filterIndexed { x, _ -> x != i }); show(cur)
+                }))
+        }
         return ScrollView(this).apply { addView(col) }
     }
 
-    private fun tile(letter: String, label: String, onClick: () -> Unit, onLong: (() -> Unit)? = null) =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            addView(Ui.text(context, letter, 20f).apply { gravity = Gravity.CENTER; background = Ui.box(context, radius = 18) },
-                LinearLayout.LayoutParams(dp(54), dp(54)))
-            addView(Ui.text(context, label, 11f, Ui.DIM).apply { gravity = Gravity.CENTER; maxLines = 1 },
-                LinearLayout.LayoutParams(dp(62), WRAP_CONTENT))
-            setOnClickListener { onClick() }
-            if (onLong != null) setOnLongClickListener { onLong(); true }
+    private fun label(col: LinearLayout, text: String) =
+        col.addView(Ui.text(this, text, 11f, Ui.DIM), Ui.row(this, col, top = 24))
+
+    private fun grid(col: LinearLayout, tiles: List<Triple<android.graphics.drawable.Drawable, String, () -> Unit>>,
+                     onLong: ((Int) -> Unit)? = null) {
+        tiles.chunked(4).forEachIndexed { r, part ->
+            val row = LinearLayout(this)
+            for (c in 0 until 4) {
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+                part.getOrNull(c)?.let { (icon, name, action) ->
+                    cell.addView(ImageView(this).apply {
+                        setImageDrawable(icon)
+                        background = Ui.box(context, radius = 18)
+                        val pad = if (icon is Badge) dp(9) else dp(16)
+                        setPadding(pad, pad, pad, pad)
+                    }, LinearLayout.LayoutParams(dp(56), dp(56)))
+                    cell.addView(Ui.text(this, name, 11f, Ui.DIM).apply { gravity = Gravity.CENTER; maxLines = 1 })
+                    cell.setOnClickListener { action() }
+                    if (onLong != null) cell.setOnLongClickListener { onLong(r * 4 + c); true }
+                }
+                row.addView(cell, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            }
+            col.addView(row, Ui.row(this, col, top = 10))
         }
+    }
+
+    private fun lockNow() {
+        if (Store.locked) askPassword() else Kit.toast(this, "Set a password in Settings first")
+    }
 
     private fun addShortcut(name: String, url: String) {
         val list = Store.list("shortcuts")
-        if (list.size >= 10) { toast("حداکثر ۱۰ میانبر"); return }
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
-        val n = EditText(this).apply { hint = "اسم"; setText(if (url.isEmpty()) "" else name) }
-        val u = EditText(this).apply { hint = "آدرس"; setText(url); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI }
-        box.addView(n); box.addView(u)
-        AlertDialog.Builder(this).setTitle("میانبر جدید").setView(box).setPositiveButton("ذخیره") { _, _ ->
-            var a = u.text.toString().trim()
-            if (a.isEmpty()) return@setPositiveButton
-            if (!a.contains("://")) a = "https://$a"
-            list.add(JSONObject().put("name", n.text.toString().ifBlank { Web.host(a) }).put("url", a))
-            Store.saveList("shortcuts", list)
-            if (tabs[cur].url.isEmpty()) show(cur)
-        }.setNegativeButton("لغو", null).show()
+        if (list.size >= 10) { Kit.toast(this, "Up to 10 shortcuts"); return }
+        Kit.panel(this, "New shortcut", R.drawable.i_bookmark_plus) { body, d ->
+            val n = Kit.field(this, "Name", if (url.isEmpty()) "" else name, InputType.TYPE_TEXT_VARIATION_NORMAL)
+            val u = Kit.field(this, "Address", url)
+            body.addView(n, Ui.row(this, body))
+            body.addView(u, Ui.row(this, body))
+            body.addView(Kit.button(this, "Save", R.drawable.i_check) {
+                var a = u.text.toString().trim()
+                if (a.isEmpty()) return@button
+                if (!a.contains("://")) a = "https://$a"
+                list.add(JSONObject().put("name", n.text.toString().ifBlank { Web.host(a) }).put("url", a))
+                Store.saveList("shortcuts", list)
+                d.dismiss()
+                if (tabs[cur].url.isEmpty()) show(cur)
+            }, Ui.row(this, body, top = 12))
+        }
     }
 
-    private fun newTab() { tabs.add(Tab()); show(tabs.size - 1) }
+    private fun newTab() { tabs.add(Tab()); hintBar.visibility = View.GONE; show(tabs.size - 1) }
 
     private fun showTabs() {
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)) }
-        val d = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(list) })
-            .setPositiveButton("تب جدید") { _, _ -> newTab() }.create()
-        tabs.forEachIndexed { i, t ->
-            val row = LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                background = Ui.box(context, stroke = if (i == cur) Ui.FG else Ui.LINE)
-                setPadding(dp(14), dp(8), dp(4), dp(8))
-                setOnClickListener { d.dismiss(); show(i) }
+        Kit.panel(this, "Tabs", R.drawable.i_copy) { body, d ->
+            tabs.forEachIndexed { i, t ->
+                val icon = t.icon?.let { BitmapDrawable(resources, it) } ?: ic(R.drawable.i_globe)
+                val close = ImageView(this).apply {
+                    setImageDrawable(ic(R.drawable.i_x))
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+                    setOnClickListener {
+                        d.dismiss()
+                        t.web?.let { w -> content.removeView(w); w.destroy() }
+                        tabs.removeAt(i)
+                        if (tabs.isEmpty()) tabs.add(Tab())
+                        if (i < cur) cur--
+                        show(cur)
+                        showTabs()
+                    }
+                }
+                body.addView(Kit.row(this, Item(icon, t.title, t.url.take(60), i == cur) { d.dismiss(); show(i) }, close), Ui.row(this, body))
             }
-            row.addView(ImageView(this).apply {
-                setImageDrawable(t.icon?.let { BitmapDrawable(resources, it) } ?: getDrawable(R.drawable.ic_stat))
-            }, LinearLayout.LayoutParams(dp(22), dp(22)))
-            row.addView(Ui.text(this, t.title, 14f).apply { maxLines = 1; setPadding(dp(12), 0, dp(12), 0) },
-                LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            row.addView(button(R.drawable.i_x, "بستن") {
-                d.dismiss()
-                t.web?.let { content.removeView(it); it.destroy() }
-                tabs.removeAt(i)
-                if (tabs.isEmpty()) tabs.add(Tab())
-                if (i < cur) cur--
-                show(cur.coerceIn(0, tabs.size - 1))
-                showTabs()
-            })
-            list.addView(row, Ui.row(this, list))
+            body.addView(Kit.button(this, "New tab", R.drawable.i_plus) { d.dismiss(); newTab() }, Ui.row(this, body, top = 14))
         }
-        d.show()
     }
 
     private fun float() {
         if (!Settings.canDrawOverlays(this)) {
-            toast("اجازه نمایش روی برنامه‌ها را بدهید")
+            Kit.toast(this, "Allow display over other apps")
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
-        internal = true
         startService(Intent(this, FloatService::class.java).putExtra("url", tabs[cur].url))
         moveTaskToBack(true)
     }
@@ -379,39 +449,38 @@ class MainActivity : Activity() {
         nm.createNotificationChannel(NotificationChannel("lx", "Lango X", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(1, Notification.Builder(this, "lx").setSmallIcon(R.drawable.ic_stat).setContentTitle("Lango X")
-            .setContentText("مرور خصوصی باز است").setVisibility(Notification.VISIBILITY_SECRET).setContentIntent(pi).setOngoing(true).build())
+            .setContentText("Private session is open").setVisibility(Notification.VISIBILITY_SECRET)
+            .setContentIntent(pi).setOngoing(true).build())
     }
 
     private fun panic() {
         stopService(Intent(this, FloatService::class.java))
-        Web.wipe(tabs.firstNotNullOfOrNull { it.web })
-        tabs.forEach { it.web?.destroy() }
+        clearSession()
         tabs.clear()
-        Store.set("tabs", "[]")
         getSystemService(NotificationManager::class.java).cancel(1)
         finishAndRemoveTask()
     }
 
-    private fun toast(s: String) { if (s.isNotEmpty()) Toast.makeText(this, s, Toast.LENGTH_SHORT).show() }
-
     override fun onRestart() {
         super.onRestart()
-        internal = false
         if (unlocked) { show(cur); notification() } else if (Store.locked) askPassword()
     }
 
     override fun onStop() {
         super.onStop()
         if (!unlocked || tabs.isEmpty()) return
-        val left = !internal && !isChangingConfigurations
-        if (left && Store.flag("autowipe", false)) { clearSession(); show(0) }
-        if (left && Store.locked && Store.flag("autolock", true)) { unlocked = false; content.visibility = View.INVISIBLE }
+        val left = !isChangingConfigurations
+        if (left && Store.flag("autowipe", false)) { Kit.closeAll(); clearSession(); show(0) }
+        if (left && Store.locked && Store.flag("autolock", true)) {
+            Kit.closeAll(); unlocked = false; content.visibility = View.INVISIBLE
+        }
         val saved = if (Store.flag("restore", false))
             tabs.filter { it.url.isNotEmpty() }.map { JSONObject().put("t", it.title).put("u", it.url) } else emptyList()
         Store.saveList("tabs", saved)
     }
 
     override fun onDestroy() {
+        Kit.closeAll()
         if (isFinishing) {
             tabs.forEach { it.web?.destroy() }
             Web.wipe(null)

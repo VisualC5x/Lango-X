@@ -9,7 +9,6 @@ import android.view.*
 import android.webkit.WebView
 import android.widget.LinearLayout
 
-/** A small movable browser window over other apps. */
 class FloatService : Service() {
     private var root: LinearLayout? = null
     private var web: WebView? = null

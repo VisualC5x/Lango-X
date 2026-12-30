@@ -1,86 +1,95 @@
 <div align="center">
 
-<img src="docs/icon.svg" width="160" alt="Lango X icon">
+<img src="docs/banner.svg" width="100%" alt="Lango X (Super Private Browser)">
 
-<br><br>
+### Search everything. Leave nothing behind.
 
-<img src="docs/title.svg" width="420" alt="Lango X">
+<a href="https://github.com/VisualC5x/Lango-X/releases/latest"><img height="30" src="https://img.shields.io/badge/download-latest-E8643C?style=plastic&logo=github&logoColor=white" alt="download"></a>
+<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/releases-all-8A2BE2?style=plastic&logo=git&logoColor=white" alt="releases"></a>
+<a href="https://github.com/VisualC5x/Lango-X"><img height="30" src="https://img.shields.io/badge/github-repo-0079C1?style=plastic&logo=github&logoColor=white" alt="github"></a>
+<a href="https://github.com/VisualC5x/Lango-X/issues"><img height="30" src="https://img.shields.io/badge/bug-report-D64545?style=plastic&logo=github&logoColor=white" alt="bug"></a>
 
-### Search quietly. Leave nothing behind.
+<a href="https://github.com/VisualC5x/Lango-X/actions"><img height="30" src="https://img.shields.io/badge/Build-passing-3FB911?style=plastic&logo=githubactions&logoColor=white" alt="Build"></a>
+<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.2.0-E8643C?style=plastic" alt="Release"></a>
+<img height="30" src="https://img.shields.io/badge/Engines-19%2B-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
+<img height="30" src="https://img.shields.io/badge/Connections-VLESS%20%7C%20Tor%20%7C%20Proxy-0079C1?style=plastic&logo=torproject&logoColor=white" alt="Connections">
 
-<a href="https://github.com/VisualC5x/Lango-X/releases/latest"><img src="https://img.shields.io/badge/download-latest-E8643C?style=for-the-badge&labelColor=555555&logo=github&logoColor=white" alt="download"></a>
-<a href="https://github.com/VisualC5x/Lango-X/releases"><img src="https://img.shields.io/badge/releases-all-8A2BE2?style=for-the-badge&labelColor=555555&logo=git&logoColor=white" alt="releases"></a>
-<a href="https://github.com/VisualC5x/Lango-X/issues"><img src="https://img.shields.io/badge/bug-report-D64545?style=for-the-badge&labelColor=555555&logo=github&logoColor=white" alt="bug"></a>
-
-<a href="https://github.com/VisualC5x/Lango-X/actions"><img src="https://github.com/VisualC5x/Lango-X/actions/workflows/release.yml/badge.svg" alt="build status"></a>
-
-<img src="https://img.shields.io/badge/version-v1.1.0-E8643C?style=for-the-badge&labelColor=555555" alt="version">
-<img src="https://img.shields.io/badge/platform-Android%2064--bit-3FB911?style=for-the-badge&labelColor=555555&logo=android&logoColor=white" alt="platform">
-<img src="https://img.shields.io/badge/language-Kotlin-8A2BE2?style=for-the-badge&labelColor=555555&logo=kotlin&logoColor=white" alt="language">
+<img height="30" src="https://img.shields.io/badge/Version-v1.2.0-E8643C?style=plastic" alt="Version">
+<img height="30" src="https://img.shields.io/badge/Language-Kotlin-8A2BE2?style=plastic&logo=kotlin&logoColor=white" alt="Language">
+<img height="30" src="https://img.shields.io/badge/Platforms-Android64-3FB911?style=plastic&logo=android&logoColor=white" alt="Platforms">
 
 </div>
 
 ---
 
-Lango X is a small private browser I am building for Android. It keeps no history, throws away cookies and cache when it closes, and lets you pick how your traffic leaves the phone. A Windows version is planned.
+Lango X is a full private browser for Android. It keeps no history, wipes cookies and cache, routes traffic through the tunnel you choose and locks behind your password.
 
-## <img src="docs/icons/search.svg" width="22" alt=""> Features
+## <img src="docs/icons/search.svg" width="22" alt=""> Browsing
 
 | | |
 |---|---|
-| **Search** | 19 engines plus your own, web / images / video / news, safe search off by default |
-| **Tabs** | Multiple tabs, optional restore after closing |
-| **Shortcuts** | Up to 10 sites on the start page |
-| **Connections** | Direct, SOCKS5/HTTP proxy, VLESS, VMess, Trojan, Shadowsocks, Tor, Tor through a config |
-| **Blocking** | Ads and trackers, third party cookies, WebRTC |
-| **Lock** | Password, auto lock, growing delay after wrong tries |
-| **Extras** | Floating window, optional notification, font choice |
+| <img src="docs/icons/search.svg" width="18" alt=""> **Search** | 19 engines plus your own, web, images, videos and news |
+| <img src="docs/icons/check.svg" width="18" alt=""> **Did you mean** | Offline spelling and site address suggestions |
+| <img src="docs/icons/globe.svg" width="18" alt=""> **Tabs** | Multiple tabs with optional restore |
+| <img src="docs/icons/bookmark-plus.svg" width="18" alt=""> **Shortcuts** | Up to 10 sites on the home page |
+| <img src="docs/icons/picture-in-picture-2.svg" width="18" alt=""> **Floating window** | Keep browsing over other apps |
+
+## <img src="docs/icons/route.svg" width="22" alt=""> Connections
+
+| | |
+|---|---|
+| <img src="docs/icons/network.svg" width="18" alt=""> **Proxy** | SOCKS5 and HTTP, with login |
+| <img src="docs/icons/shield.svg" width="18" alt=""> **Configs** | VLESS, VMess, Trojan, Shadowsocks |
+| <img src="docs/icons/globe.svg" width="18" alt=""> **Tor** | Built in, optionally through your config |
 
 ## <img src="docs/icons/shield.svg" width="22" alt=""> Privacy and security
 
-- No history is written. Leftover site data is deleted every time the app starts.
-- If a proxy, config or Tor connection fails, pages do not load. Nothing falls back to your real connection.
-- Configs, proxy address, shortcuts and saved tabs are encrypted with a key held by the Android Keystore.
-- HTTPS only, tracking parameters removed, camera, microphone and location always refused.
-- **New identity** closes all tabs, wipes site data and restarts the tunnel.
+| | |
+|---|---|
+| <img src="docs/icons/eraser.svg" width="18" alt=""> **No history** | Site data is wiped on close and on every start |
+| <img src="docs/icons/lock.svg" width="18" alt=""> **HTTPS only** | Tracking parameters are removed |
+| <img src="docs/icons/fingerprint.svg" width="18" alt=""> **Anti fingerprinting** | WebRTC off, common device values |
+| <img src="docs/icons/camera-off.svg" width="18" alt=""> **Permissions** | Camera, microphone and location are refused |
+| <img src="docs/icons/key.svg" width="18" alt=""> **Encryption** | Configs, proxy, shortcuts and tabs use the Android Keystore |
+| <img src="docs/icons/user-x.svg" width="18" alt=""> **New identity** | Closes tabs, wipes data, restarts the tunnel |
 
 ## <img src="docs/icons/file-code.svg" width="22" alt=""> Code tour
 
 | File | What lives there |
 |---|---|
-| [`App.kt`](app/src/main/java/com/visualc5x/langox/App.kt) | Settings, encryption, password, search engines |
+| [`MainActivity.kt`](app/src/main/java/com/visualc5x/langox/MainActivity.kt) | Home page, tabs, lock screen |
+| [`Kit.kt`](app/src/main/java/com/visualc5x/langox/Kit.kt) | Panels, lists, switches, animations |
+| [`Settings.kt`](app/src/main/java/com/visualc5x/langox/Settings.kt) | Settings panel |
 | [`Net.kt`](app/src/main/java/com/visualc5x/langox/Net.kt) | Proxy rules, Xray, Tor, link parsing |
-| [`Web.kt`](app/src/main/java/com/visualc5x/langox/Web.kt) | WebView hardening and the blocker |
-| [`MainActivity.kt`](app/src/main/java/com/visualc5x/langox/MainActivity.kt) | Tabs, start page, lock screen, menu |
-| [`FloatService.kt`](app/src/main/java/com/visualc5x/langox/FloatService.kt) | The floating window |
+| [`Web.kt`](app/src/main/java/com/visualc5x/langox/Web.kt) | WebView hardening and blocker |
+| [`Suggest.kt`](app/src/main/java/com/visualc5x/langox/Suggest.kt) | Did you mean |
+| [`App.kt`](app/src/main/java/com/visualc5x/langox/App.kt) | Storage, encryption, search engines |
 
 ## <img src="docs/icons/lock.svg" width="22" alt=""> Sensitive parts
 
-These are the places I would review twice before changing anything.
-
-**Fail closed.** If a tunnel cannot start, traffic is pointed at a dead port.
+**Fail closed: a broken tunnel never falls back to your real connection**
 
 ```kotlin
 } catch (e: Exception) {
-    error = e.message ?: "..."
-    route(9) // dead port: block instead of leaking
+    error = e.message ?: "Connection error"
+    route(9)
 }
 ```
 
-**Wait for the proxy.** A page only loads once the rule is in force.
+**Pages wait until the proxy rule is active**
 
 ```kotlin
 fun whenReady(action: () -> Unit) { if (ready) action() else pending.add(action) }
 ```
 
-**Start clean.** Even if the system killed the app, old site data goes away.
+**Every start is clean**
 
 ```kotlin
 java.io.File(applicationInfo.dataDir, "app_webview").deleteRecursively()
 cacheDir.deleteRecursively()
 ```
 
-**Passwords are never stored.** Only a salted PBKDF2 hash is kept.
+**Only a salted password hash is stored**
 
 ```kotlin
 val spec = PBEKeySpec(pass.toCharArray(), salt, 120_000, 256)
@@ -89,28 +98,22 @@ val spec = PBEKeySpec(pass.toCharArray(), salt, 120_000, 256)
 ## <img src="docs/icons/triangle-alert.svg" width="22" alt=""> Security warnings
 
 > [!WARNING]
-> Lango X is **not** Tor Browser. Sites can still fingerprint you in ways it does not cover. Do not rely on it if your safety depends on anonymity.
+> Lango X is **not** Tor Browser. Sites can still fingerprint you in ways it does not cover.
 
 > [!IMPORTANT]
-> Forgot the password? Uninstall the app. Everything it stored is gone, and there is no recovery.
+> Forgot the password? Uninstall the app. There is no recovery.
 
-- Some settings are kept on the device (switches, configs, shortcuts). Turning on tab restore also saves tab addresses.
-- A VPN or config owner can see where you connect.
-- Signing in to a website tells that website who you are.
-- Builds currently use a temporary signing key unless the repository secrets are set.
+> [!CAUTION]
+> Settings, configs and shortcuts stay on the device. Tab restore also saves tab addresses. Signing in to a site identifies you to that site.
 
-## <img src="docs/icons/download.svg" width="22" alt=""> Install
+## <img src="docs/icons/shield-check.svg" width="22" alt=""> Install
 
-1. Download the APK from the [latest release](https://github.com/VisualC5x/Lango-X/releases/latest).
-2. Allow installing from your browser or file manager.
-3. Android 8 or newer, 64-bit ARM.
+<div align="center">
 
-Upgrading from a build signed with another key needs an uninstall first.
+<a href="https://github.com/VisualC5x/Lango-X/releases/latest"><img height="40" src="https://img.shields.io/badge/download-LangoX.apk-E8643C?style=plastic&logo=android&logoColor=white" alt="download"></a>
 
-## <img src="docs/icons/code.svg" width="22" alt=""> Release a new version
+</div>
 
-Change `VERSION`, add a section to `CHANGELOG.md`, push to `main`. GitHub Actions builds and publishes the APK.
+Android 8 or newer, 64-bit ARM. If an older build is installed, uninstall it first.
 
-For a stable signing key, set the secrets `KEYSTORE_B64`, `KEYSTORE_PASSWORD` and `KEY_ALIAS`.
-
-<sub>Icons from Lucide (ISC). Fonts: Chakra Petch, Vazirmatn, JetBrains Mono, IBM Plex Mono (OFL).</sub>
+<sub>Icons: Lucide (ISC). Word list: FrequencyWords (CC BY-SA 4.0). Fonts: Chakra Petch, Vazirmatn, JetBrains Mono, IBM Plex Mono (OFL).</sub>

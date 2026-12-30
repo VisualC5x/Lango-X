@@ -27,20 +27,18 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
-        // Anything WebView left behind (for example after the process was killed) is removed before use.
         java.io.File(applicationInfo.dataDir, "app_webview").deleteRecursively()
         cacheDir.deleteRecursively()
         AdBlock.load(this)
+        Suggest.load(this)
         Net.apply(this)
     }
 }
 
-/** Settings only. Browsing history is never written. */
 object Store {
     lateinit var p: SharedPreferences
     fun init(c: Context) { p = c.getSharedPreferences("lx", Context.MODE_PRIVATE) }
     fun flag(k: String, d: Boolean) = p.getBoolean(k, d)
-    // Values that could identify the user or a server are encrypted with a hardware backed key.
     private val secret = setOf("configs", "proxy", "shortcuts", "tabs", "custom")
     fun str(k: String, d: String = ""): String {
         val v = p.getString(k, null) ?: return d
@@ -72,7 +70,6 @@ object Store {
     }
 }
 
-/** AES-256-GCM with a key that never leaves the Android Keystore. */
 object Vault {
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -120,15 +117,18 @@ object Search {
         Engine("YouTube", "https://www.youtube.com/results?search_query=%s"),
         Engine("GitHub", "https://github.com/search?q=%s"),
     )
-    val subs = listOf("وب", "تصاویر", "ویدیو", "اخبار")
+    val subs = listOf("Web", "Images", "Videos", "News")
 
     fun all(): List<Engine> {
         val custom = Store.str("custom")
-        return if (custom.contains("%s")) engines + Engine("سفارشی", custom) else engines
+        return if (custom.contains("%s")) engines + Engine("Custom", custom) else engines
     }
+    private val colors = intArrayOf(0xFFE8643C.toInt(), 0xFF3B82F6.toInt(), 0xFF10B981.toInt(), 0xFF8B5CF6.toInt(),
+        0xFFEF4444.toInt(), 0xFF0EA5E9.toInt(), 0xFFD97706.toInt(), 0xFFDB2777.toInt())
+    fun color(name: String) = colors[Math.floorMod(name.hashCode(), colors.size)]
+    fun badge(e: Engine) = Badge(e.name.take(2), color(e.name))
     fun current() = all().firstOrNull { it.name == Store.str("engine") } ?: engines[0]
 
-    /** Turns typed text into a URL: an address is opened, anything else is searched. */
     fun resolve(input: String, sub: Int): String {
         val t = input.trim()
         if (t.startsWith("http://") || t.startsWith("https://")) return t
@@ -156,9 +156,9 @@ object Ui {
     const val FG = 0xFFEDEDEF.toInt()
     const val DIM = 0xFF8B8B93.toInt()
 
-    val fonts = listOf("JetBrains Mono" to "jetbrains", "IBM Plex Mono" to "plexmono", "Vazirmatn" to "vazirmatn", "سیستم" to "")
+    val fonts = listOf("JetBrains Mono" to "jetbrains", "IBM Plex Mono" to "plexmono", "Vazirmatn" to "vazirmatn", "System" to "")
     fun font(c: Context): Typeface {
-        val f = Store.str("font", "vazirmatn")
+        val f = Store.str("font", "jetbrains")
         return if (f.isEmpty()) Typeface.DEFAULT else Typeface.createFromAsset(c.assets, "fonts/$f.ttf")
     }
     fun brand(c: Context): Typeface = Typeface.createFromAsset(c.assets, "fonts/jetbrains.ttf")

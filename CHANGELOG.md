@@ -1,3 +1,13 @@
+## 1.2.0
+
+- The whole app is now in English
+- New home page with quick actions, connection card and blocked counter
+- Settings open as a panel from the top right
+- Custom lists, switches and dialogs, with an icon for every entry and search engine
+- Expanding icon buttons for engine and connection
+- Did you mean suggestions, working offline
+- New LX logo and app icon
+
 ## 1.1.0
 
 - Fixed: cookies and site data could remain on the device if Android killed the app

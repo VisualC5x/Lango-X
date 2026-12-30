@@ -26,7 +26,6 @@ android {
         isMinifyEnabled = false
         signingConfig = signingConfigs.getByName(if (ks.isNullOrEmpty()) "debug" else "release")
     } }
-    // Xray runs as an executable from nativeLibraryDir, so libs must be extracted.
     packaging { jniLibs { useLegacyPackaging = true } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
