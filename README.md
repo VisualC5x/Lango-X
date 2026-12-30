@@ -86,7 +86,7 @@ cacheDir.deleteRecursively()
 val spec = PBEKeySpec(pass.toCharArray(), salt, 120_000, 256)
 ```
 
-## <img src="docs/icons/siren.svg" width="22" alt=""> Security warnings
+## <img src="docs/icons/triangle-alert.svg" width="22" alt=""> Security warnings
 
 > [!WARNING]
 > Lango X is **not** Tor Browser. Sites can still fingerprint you in ways it does not cover. Do not rely on it if your safety depends on anonymity.
