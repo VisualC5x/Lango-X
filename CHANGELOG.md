@@ -1,3 +1,9 @@
+## 1.5.0
+
+- In-app updates: checks GitHub releases, shows what is new and installs the APK
+- The password is asked only when the app is opened
+- More visible animated banner
+
 ## 1.4.1
 
 - Fixed the Music and Memes icons

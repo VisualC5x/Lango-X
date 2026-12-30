@@ -23,7 +23,7 @@ import java.net.Proxy
 import java.net.URL
 
 object Media {
-    private fun fetch(url: String, agent: String, use: (InputStream, String) -> Unit) {
+    fun fetch(url: String, agent: String, cookies: Boolean = true, use: (InputStream, String) -> Unit) {
         if (url.startsWith("data:")) {
             val mime = url.substring(5).substringBefore(';')
             use(Base64.decode(url.substringAfter(','), Base64.DEFAULT).inputStream(), mime)
@@ -35,7 +35,9 @@ object Media {
         else Proxy(Proxy.Type.SOCKS, InetSocketAddress.createUnresolved("127.0.0.1", Net.port))
         val c = URL(url).openConnection(proxy) as HttpURLConnection
         c.setRequestProperty("User-Agent", agent)
-        CookieManager.getInstance().getCookie(url)?.let { c.setRequestProperty("Cookie", it) }
+        c.connectTimeout = 20000
+        c.readTimeout = 30000
+        if (cookies) CookieManager.getInstance().getCookie(url)?.let { c.setRequestProperty("Cookie", it) }
         try {
             if (c.responseCode !in 200..299) error("Server answered ${c.responseCode}")
             c.inputStream.use { use(it, c.contentType.orEmpty().substringBefore(';')) }
@@ -56,7 +58,7 @@ object Media {
     }
 
     fun download(a: Activity, url: String, agent: String) = run(a) {
-        fetch(url, agent) { input, mime ->
+        fetch(url, agent) { input: InputStream, mime: String ->
             val file = name(url, mime)
             if (Build.VERSION.SDK_INT >= 29) {
                 val values = ContentValues().apply {
@@ -76,7 +78,7 @@ object Media {
     private fun cached(c: Context, url: String, agent: String): Uri {
         val dir = File(c.cacheDir, "share").apply { mkdirs() }
         var out: File? = null
-        fetch(url, agent) { input, mime ->
+        fetch(url, agent) { input: InputStream, mime: String ->
             out = File(dir, name(url, mime)).also { f -> f.outputStream().use { input.copyTo(it) } }
         }
         return FileProvider.getUriForFile(c, c.packageName + ".files", out!!)

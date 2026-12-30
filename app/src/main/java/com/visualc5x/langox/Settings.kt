@@ -62,7 +62,6 @@ class SettingsPanel(private val a: Activity, private val onClose: () -> Unit) {
         toggle(R.drawable.i_lock, "HTTPS only", "https", true)
         toggle(R.drawable.i_eraser, "Remove tracking parameters", "strip", true)
         toggle(R.drawable.i_fingerprint, "Anti fingerprinting", "antifp", true)
-        toggle(R.drawable.i_timer, "Auto lock when leaving", "autolock", true)
         toggle(R.drawable.i_flame, "Wipe when leaving", "autowipe", false)
         toggle(R.drawable.i_camera_off, "Block screenshots", "secure", true)
         toggle(R.drawable.i_copy, "Keep tabs after closing", "restore", false)
@@ -76,6 +75,12 @@ class SettingsPanel(private val a: Activity, private val onClose: () -> Unit) {
                 else Kit.toast(a, "Wrong password")
                 build()
             }
+        }
+
+        section("Updates")
+        toggle(R.drawable.i_bell, "Check on app start", "updates", true)
+        item(R.drawable.i_download, "Check for update", "Installed version " + Updater.installed(a)) {
+            Updater.check(a, silent = false)
         }
 
         section("Appearance")

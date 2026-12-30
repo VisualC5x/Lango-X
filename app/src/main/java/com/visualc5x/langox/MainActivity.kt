@@ -67,6 +67,7 @@ class MainActivity : Activity() {
         content.visibility = View.VISIBLE
         show(cur)
         notification()
+        if (Store.flag("updates", true)) Updater.check(this, silent = true)
     }
 
     private fun askPassword() {
@@ -548,11 +549,7 @@ class MainActivity : Activity() {
         super.onStop()
         if (!unlocked || tabs.isEmpty()) return
         val left = !isChangingConfigurations
-        if (left && Store.locked) omni?.dismiss()
         if (left && Store.flag("autowipe", false)) { Kit.closeAll(); clearSession(); show(0) }
-        if (left && Store.locked && Store.flag("autolock", true)) {
-            Kit.closeAll(); unlocked = false; content.visibility = View.INVISIBLE
-        }
         val saved = if (Store.flag("restore", false))
             tabs.filter { it.url.isNotEmpty() }.map { JSONObject().put("t", it.title).put("u", it.url) } else emptyList()
         Store.saveList("tabs", saved)
