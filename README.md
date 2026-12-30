@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" width="100%" alt="Lango X (Super Private Browser)">
+<img src="docs/banner.gif" width="100%" alt="Lango X (Super Private Browser)">
 
 ### Search everything. Leave nothing behind.
 
