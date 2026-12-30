@@ -6,6 +6,7 @@
     <application android:name=".App" android:allowBackup="false" android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher" android:label="Lango X" android:theme="@style/Lx"
         android:usesCleartextTraffic="true" android:supportsRtl="true" android:hardwareAccelerated="true">
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">

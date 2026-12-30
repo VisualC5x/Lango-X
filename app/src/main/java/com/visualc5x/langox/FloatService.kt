@@ -23,7 +23,8 @@ class FloatService : Service() {
         val wm = getSystemService(WindowManager::class.java)
         fun dp(v: Int) = Ui.dp(this, v)
         val lp = WindowManager.LayoutParams(dp(280), dp(380), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                (if (Store.flag("secure", true)) WindowManager.LayoutParams.FLAG_SECURE else 0),
             PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = dp(40); y = dp(120) }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -44,7 +45,10 @@ class FloatService : Service() {
                 wm.updateViewLayout(box, lp)
             }
         })
-        header.addView(Ui.text(this, "  ✕  ", 16f).apply { setOnClickListener { stopSelf() } })
+        header.addView(android.widget.ImageView(this).apply {
+            setImageDrawable(Ui.icon(context, R.drawable.i_x)); setPadding(dp(8), dp(8), dp(8), dp(8))
+            setOnClickListener { stopSelf() }
+        }, LinearLayout.LayoutParams(dp(36), dp(36)))
         var sx = 0; var sy = 0; var tx = 0f; var ty = 0f
         header.setOnTouchListener { _, e ->
             when (e.action) {
@@ -60,7 +64,8 @@ class FloatService : Service() {
         box.addView(w, LinearLayout.LayoutParams(-1, 0, 1f))
         wm.addView(box, lp)
         root = box; web = w
-        if (Net.safeToLoad()) w.loadUrl(intent.getStringExtra("url").orEmpty().ifEmpty { Search.current().url.substringBefore('?') })
+        val url = intent.getStringExtra("url").orEmpty().ifEmpty { Search.current().url.substringBefore('?') }
+        if (Net.safeToLoad()) Net.whenReady { if (web === w) w.loadUrl(Web.clean(url), Web.headers) }
         Ui.fadeIn(box)
         return START_NOT_STICKY
     }

@@ -25,9 +25,21 @@ object Net {
     private var torRunning = false
     var error = ""
         private set
+    private var ready = false
+    private val pending = mutableListOf<() -> Unit>()
+
+    /** Runs the action only after the proxy rule is in force, so no request can slip out early. */
+    fun whenReady(action: () -> Unit) { if (ready) action() else pending.add(action) }
+    private fun done() {
+        ready = true
+        val run = pending.toList()
+        pending.clear()
+        run.forEach { it() }
+    }
 
     fun apply(c: Context) {
         error = ""
+        ready = false
         xray?.destroy(); xray = null
         val mode = Store.str("mode", "direct")
         if (torRunning && mode != "tor") { c.stopService(Intent(c, TorService::class.java)); torRunning = false }
@@ -50,12 +62,13 @@ object Net {
     private fun route(port: Int) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
             if (port != 0) error = "WebView گوشی از پروکسی پشتیبانی نمی‌کند؛ آن را به‌روز کنید"
+            done()
             return
         }
         val main = java.util.concurrent.Executor { Handler(Looper.getMainLooper()).post(it) }
-        if (port == 0) ProxyController.getInstance().clearProxyOverride(main, {})
+        if (port == 0) ProxyController.getInstance().clearProxyOverride(main) { done() }
         else ProxyController.getInstance().setProxyOverride(
-            ProxyConfig.Builder().addProxyRule("socks5://127.0.0.1:$port").build(), main, {})
+            ProxyConfig.Builder().addProxyRule("socks5://127.0.0.1:$port").build(), main) { done() }
     }
 
     /** False when a protected mode cannot be enforced on this device. */
@@ -83,7 +96,9 @@ object Net {
             ?: outbound.put("streamSettings", JSONObject().put("sockopt", JSONObject().put("domainStrategy", "UseIP")))
         val config = JSONObject()
             .put("log", JSONObject().put("loglevel", "none"))
-            .put("dns", JSONObject().put("servers", JSONArray().put("1.1.1.1").put("8.8.8.8")))
+            .put("dns", JSONObject().put("servers", JSONArray()
+                // "+local" queries go out directly, encrypted, and cannot loop through the proxy itself.
+                .put("https+local://1.1.1.1/dns-query").put("https+local://8.8.8.8/dns-query").put("tcp+local://8.8.8.8")))
             .put("inbounds", JSONArray().put(JSONObject()
                 .put("listen", "127.0.0.1").put("port", XRAY_PORT).put("protocol", "socks")
                 .put("settings", JSONObject().put("udp", true))))

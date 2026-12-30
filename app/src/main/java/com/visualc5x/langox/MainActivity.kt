@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -20,6 +21,8 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.PermissionRequest
+import android.webkit.GeolocationPermissions
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -62,7 +65,13 @@ class MainActivity : Activity() {
         notification()
     }
 
+    private var internal = false
+    private var asking = false
+
     private fun askPassword() {
+        if (asking) return
+        asking = true
+        unlocked = false
         content.visibility = View.INVISIBLE
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -71,15 +80,30 @@ class MainActivity : Activity() {
             .setMessage("اگر رمز را فراموش کرده‌اید، برنامه را پاک و دوباره نصب کنید.")
             .setPositiveButton("ورود", null).setNegativeButton("خروج") { _, _ -> finishAndRemoveTask() }.show()
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            if (Store.checkPassword(input.text.toString())) { d.dismiss(); start() } else input.error = "رمز اشتباه است"
+            val wait = (Store.str("lockUntil", "0").toLong() - System.currentTimeMillis()) / 1000
+            when {
+                wait > 0 -> input.error = "$wait ثانیه صبر کنید"
+                Store.checkPassword(input.text.toString()) -> {
+                    Store.set("fails", "0"); asking = false; d.dismiss(); start()
+                }
+                else -> {
+                    val fails = Store.str("fails", "0").toInt() + 1
+                    Store.set("fails", fails.toString())
+                    // Each wrong try after the third waits longer.
+                    if (fails >= 3) Store.set("lockUntil", (System.currentTimeMillis() + (fails - 2) * 30_000L).toString())
+                    input.error = "رمز اشتباه است"
+                }
+            }
         }
     }
 
     private fun dp(v: Int) = Ui.dp(this, v)
 
-    private fun button(label: String, onClick: () -> Unit) = Ui.text(this, label, 18f).apply {
-        gravity = Gravity.CENTER
-        minWidth = dp(42); minHeight = dp(42)
+    private fun button(res: Int, label: String, onClick: () -> Unit) = ImageButton(this).apply {
+        setImageDrawable(Ui.icon(context, res))
+        contentDescription = label
+        background = null
+        minimumWidth = dp(42); minimumHeight = dp(42)
         setOnClickListener { onClick() }
     }
 
@@ -98,39 +122,62 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setOnEditorActionListener { _, _, _ -> go(text.toString()); true }
         }
-        tabButton = button("1") { showTabs() }.apply { textSize = 13f; background = Ui.box(context, radius = 10) }
-        bar.addView(button("⌂") { open("") })
+        tabButton = Ui.text(this, "1", 13f).apply {
+            gravity = Gravity.CENTER; background = Ui.box(context, radius = 10); setOnClickListener { showTabs() }
+        }
+        bar.addView(button(R.drawable.i_home, "خانه") { open("") })
         bar.addView(address, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         bar.addView(tabButton, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(6) })
-        bar.addView(button("⋮") { menu(it()) })
+        bar.addView(button(R.drawable.i_more_vertical, "منو") { menu() })
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
         content = FrameLayout(this)
         root.addView(bar)
         root.addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, dp(2)))
         root.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         setContentView(root)
-        menuAnchor = bar
     }
 
-    private lateinit var menuAnchor: View
-    private fun it() = menuAnchor
-
-    private fun menu(anchor: View) {
-        val m = PopupMenu(this, anchor, Gravity.END)
-        listOf("⚙  تنظیمات", "＋  تب جدید", "↻  بارگذاری دوباره", "❐  پنجره شناور", "＋  افزودن به میانبرها", "⌫  پاک‌سازی و خروج")
-            .forEachIndexed { i, s -> m.menu.add(0, i, i, s) }
-        m.setOnMenuItemClickListener {
-            when (it.itemId) {
-                0 -> startActivity(Intent(this, SettingsActivity::class.java))
-                1 -> newTab()
-                2 -> tabs[cur].web?.reload()
-                3 -> float()
-                4 -> addShortcut(tabs[cur].title, tabs[cur].url)
-                5 -> panic()
+    private fun menu() {
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        val d = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(list) }).create()
+        fun row(res: Int, label: String, action: () -> Unit) {
+            val v = Ui.text(this, label).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                background = Ui.box(context)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                setOnClickListener { d.dismiss(); action() }
             }
-            true
+            Ui.withIcon(v, res)
+            list.addView(v, Ui.row(this, list))
         }
-        m.show()
+        row(R.drawable.i_settings, "تنظیمات") { internal = true; startActivity(Intent(this, SettingsActivity::class.java)) }
+        row(R.drawable.i_plus, "تب جدید") { newTab() }
+        row(R.drawable.i_rotate_cw, "بارگذاری دوباره") { tabs[cur].web?.reload() }
+        row(R.drawable.i_picture_in_picture_2, "پنجره شناور") { float() }
+        row(R.drawable.i_bookmark_plus, "افزودن به میانبرها") { addShortcut(tabs[cur].title, tabs[cur].url) }
+        row(R.drawable.i_user_x, "هویت جدید") { newIdentity() }
+        row(R.drawable.i_shield, "بررسی IP") { newTab(); open("https://check.torproject.org") }
+        row(R.drawable.i_flame, "پاک‌سازی و خروج") { panic() }
+        d.show()
+    }
+
+    /** Closes every tab, erases site data and restarts the tunnel. */
+    private fun newIdentity() {
+        stopService(Intent(this, FloatService::class.java))
+        clearSession()
+        Net.apply(applicationContext)
+        show(0)
+        toast("نشست تازه شروع شد")
+    }
+
+    private fun clearSession() {
+        Web.wipe(tabs.firstNotNullOfOrNull { it.web })
+        content.removeAllViews()
+        tabs.forEach { it.web?.destroy() }
+        tabs.clear()
+        tabs.add(Tab())
+        cur = 0
+        Store.set("tabs", "[]")
     }
 
     private fun go(text: String) {
@@ -147,10 +194,11 @@ class MainActivity : Activity() {
             show(cur); return
         }
         if (!Net.safeToLoad()) { toast(Net.error); return }
-        t.url = url
+        val target = Web.clean(url)
+        t.url = target
         val web = t.web ?: makeWeb(t)
         show(cur)
-        web.loadUrl(url)
+        Net.whenReady { if (t.web === web) web.loadUrl(target, Web.headers) }
     }
 
     private fun makeWeb(t: Tab): WebView = Web.create(this).also { w ->
@@ -167,6 +215,10 @@ class MainActivity : Activity() {
             }
             override fun onReceivedTitle(v: WebView, title: String) { t.title = title }
             override fun onReceivedIcon(v: WebView, icon: Bitmap) { t.icon = icon }
+            // Sites never get camera, microphone or location.
+            override fun onPermissionRequest(request: PermissionRequest) = request.deny()
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
+                callback.invoke(origin, false, false)
         }
     }
 
@@ -182,7 +234,7 @@ class MainActivity : Activity() {
             val restored = t.web == null
             val w = t.web ?: makeWeb(t)
             content.addView(w, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            if (restored && Net.safeToLoad()) w.loadUrl(t.url)
+            if (restored && Net.safeToLoad()) Net.whenReady { if (t.web === w) w.loadUrl(t.url, Web.headers) }
         }
         Ui.fadeIn(content)
     }
@@ -210,6 +262,12 @@ class MainActivity : Activity() {
             imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
             setOnEditorActionListener { _, _, _ -> go(text.toString()); true }
         }
+        search.setCompoundDrawablesRelative(null, null, Ui.icon(this, R.drawable.i_search, 22), null)
+        search.setOnTouchListener { v, e ->
+            val rtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val onIcon = if (rtl) e.x < dp(56) else e.x > v.width - dp(56)
+            if (e.action == MotionEvent.ACTION_UP && onIcon) { go(search.text.toString()); true } else false
+        }
         col.addView(search, Ui.row(this, col, top = 24))
 
         val chips = LinearLayout(this).apply { gravity = Gravity.CENTER }
@@ -225,7 +283,7 @@ class MainActivity : Activity() {
         col.addView(Ui.chip(this, "موتور جستجو: " + Search.current().name) {
             val names = Search.all().map { it.name }.toTypedArray()
             AlertDialog.Builder(this).setItems(names) { _, i -> Store.set("engine", names[i]); show(cur) }.show()
-        }, Ui.row(this, col, WRAP_CONTENT, 12))
+        }.also { Ui.withIcon(it, R.drawable.i_globe, 16) }, Ui.row(this, col, WRAP_CONTENT, 12))
 
         val grid = GridLayout(this).apply { columnCount = 4 }
         val shortcuts = Store.list("shortcuts")
@@ -289,7 +347,7 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(22), dp(22)))
             row.addView(Ui.text(this, t.title, 14f).apply { maxLines = 1; setPadding(dp(12), 0, dp(12), 0) },
                 LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            row.addView(button("✕") {
+            row.addView(button(R.drawable.i_x, "بستن") {
                 d.dismiss()
                 t.web?.let { content.removeView(it); it.destroy() }
                 tabs.removeAt(i)
@@ -309,6 +367,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
+        internal = true
         startService(Intent(this, FloatService::class.java).putExtra("url", tabs[cur].url))
         moveTaskToBack(true)
     }
@@ -320,7 +379,7 @@ class MainActivity : Activity() {
         nm.createNotificationChannel(NotificationChannel("lx", "Lango X", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(1, Notification.Builder(this, "lx").setSmallIcon(R.drawable.ic_stat).setContentTitle("Lango X")
-            .setContentText("مرور خصوصی باز است").setContentIntent(pi).setOngoing(true).build())
+            .setContentText("مرور خصوصی باز است").setVisibility(Notification.VISIBILITY_SECRET).setContentIntent(pi).setOngoing(true).build())
     }
 
     private fun panic() {
@@ -337,12 +396,16 @@ class MainActivity : Activity() {
 
     override fun onRestart() {
         super.onRestart()
-        if (unlocked) { show(cur); notification() }
+        internal = false
+        if (unlocked) { show(cur); notification() } else if (Store.locked) askPassword()
     }
 
     override fun onStop() {
         super.onStop()
         if (!unlocked || tabs.isEmpty()) return
+        val left = !internal && !isChangingConfigurations
+        if (left && Store.flag("autowipe", false)) { clearSession(); show(0) }
+        if (left && Store.locked && Store.flag("autolock", true)) { unlocked = false; content.visibility = View.INVISIBLE }
         val saved = if (Store.flag("restore", false))
             tabs.filter { it.url.isNotEmpty() }.map { JSONObject().put("t", it.title).put("u", it.url) } else emptyList()
         Store.saveList("tabs", saved)

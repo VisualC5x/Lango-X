@@ -12,7 +12,14 @@ import android.view.ViewGroup
 import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
 import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
@@ -20,6 +27,9 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
+        // Anything WebView left behind (for example after the process was killed) is removed before use.
+        java.io.File(applicationInfo.dataDir, "app_webview").deleteRecursively()
+        cacheDir.deleteRecursively()
         AdBlock.load(this)
         Net.apply(this)
     }
@@ -30,9 +40,14 @@ object Store {
     lateinit var p: SharedPreferences
     fun init(c: Context) { p = c.getSharedPreferences("lx", Context.MODE_PRIVATE) }
     fun flag(k: String, d: Boolean) = p.getBoolean(k, d)
-    fun str(k: String, d: String = "") = p.getString(k, d) ?: d
+    // Values that could identify the user or a server are encrypted with a hardware backed key.
+    private val secret = setOf("configs", "proxy", "shortcuts", "tabs", "custom")
+    fun str(k: String, d: String = ""): String {
+        val v = p.getString(k, null) ?: return d
+        return if (k in secret) Vault.open(v) ?: d else v
+    }
     fun set(k: String, v: Boolean) = p.edit().putBoolean(k, v).apply()
-    fun set(k: String, v: String) = p.edit().putString(k, v).apply()
+    fun set(k: String, v: String) = p.edit().putString(k, if (k in secret) Vault.seal(v) else v).apply()
 
     fun list(k: String): MutableList<JSONObject> {
         val a = JSONArray(str(k, "[]"))
@@ -55,6 +70,30 @@ object Store {
         val (s, h) = str("pass").split(":")
         return hash(pass, Base64.decode(s, Base64.NO_WRAP)) == h
     }
+}
+
+/** AES-256-GCM with a key that never leaves the Android Keystore. */
+object Vault {
+    private fun key(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey("lx", null) as SecretKey?)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+            init(KeyGenParameterSpec.Builder("lx", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build())
+            generateKey()
+        }
+    }
+    fun seal(plain: String): String {
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
+        return Base64.encodeToString(c.iv + c.doFinal(plain.toByteArray()), Base64.NO_WRAP)
+    }
+    fun open(data: String): String? = try {
+        val b = Base64.decode(data, Base64.NO_WRAP)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12))
+        String(c.doFinal(b, 12, b.size - 12))
+    } catch (e: Exception) { null }
 }
 
 class Engine(val name: String, val url: String, val safeOff: String = "")
@@ -134,6 +173,13 @@ object Ui {
         background = box(c, radius = 20)
         setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8))
         setOnClickListener { onClick() }
+    }
+    fun icon(c: Context, res: Int, size: Int = 20, tint: Int = FG) = c.getDrawable(res)!!.mutate().apply {
+        setTint(tint); setBounds(0, 0, dp(c, size), dp(c, size))
+    }
+    fun withIcon(v: TextView, res: Int, size: Int = 20) {
+        v.setCompoundDrawablesRelative(icon(v.context, res, size), null, null, null)
+        v.compoundDrawablePadding = dp(v.context, 12)
     }
     fun fadeIn(v: View) { v.alpha = 0f; v.animate().alpha(1f).setDuration(220).start() }
     fun row(c: Context, v: View, w: Int = ViewGroup.LayoutParams.MATCH_PARENT, top: Int = 8) =

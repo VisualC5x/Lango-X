@@ -14,6 +14,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        if (Store.flag("secure", true)) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         build()
     }
 
@@ -21,17 +22,17 @@ class SettingsActivity : Activity() {
 
     private fun build() {
         col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(32)) }
-        col.addView(Ui.text(this, "⚙  تنظیمات", 24f))
+        col.addView(label(Ui.text(this, "settings|تنظیمات", 24f), "settings|تنظیمات", 26))
 
-        section("⇄  اتصال")
+        section("route|اتصال")
         val modes = listOf("direct" to "مستقیم", "proxy" to "پروکسی", "config" to "کانفیگ VLESS و بقیه", "tor" to "شبکه Tor")
-        choice("◉  حالت اتصال", modes.map { it.second }, modes.indexOfFirst { it.first == Store.str("mode", "direct") }) {
+        choice("network|حالت اتصال", modes.map { it.second }, modes.indexOfFirst { it.first == Store.str("mode", "direct") }) {
             Store.set("mode", modes[it].first); netChanged = true
         }
-        item("⛓  آدرس پروکسی", Store.str("proxy").ifEmpty { "socks5://host:port یا http://user:pass@host:port" }) {
+        item("link|آدرس پروکسی", Store.str("proxy").ifEmpty { "socks5://host:port یا http://user:pass@host:port" }) {
             ask("آدرس پروکسی", Store.str("proxy")) { Store.set("proxy", it); netChanged = true }
         }
-        item("＋  افزودن کانفیگ", "vless، vmess، trojan، ss. هر خط یک لینک") {
+        item("plus|افزودن کانفیگ", "vless، vmess، trojan، ss. هر خط یک لینک") {
             ask("لینک‌ها", "", multi = true) { text ->
                 val list = Store.list("configs")
                 var bad = 0
@@ -49,48 +50,61 @@ class SettingsActivity : Activity() {
         val configs = Store.list("configs")
         if (configs.isNotEmpty()) {
             val active = Store.str("active", "0").toInt().coerceIn(0, configs.size - 1)
-            choice("▤  کانفیگ فعال", configs.map { it.getString("name") }, active) { Store.set("active", it.toString()); netChanged = true }
-            item("⌫  حذف کانفیگ فعال", configs[active].getString("name")) {
+            choice("list|کانفیگ فعال", configs.map { it.getString("name") }, active) { Store.set("active", it.toString()); netChanged = true }
+            item("trash_2|حذف کانفیگ فعال", configs[active].getString("name")) {
                 Store.saveList("configs", configs.filterIndexed { i, _ -> i != active }); Store.set("active", "0"); netChanged = true; build()
             }
         }
-        toggle("◎  Tor از داخل کانفیگ فعال", "torChain", false, net = true)
+        toggle("layers|Tor از داخل کانفیگ فعال", "torChain", false, net = true)
 
-        section("⌕  جستجو")
+        section("search|جستجو")
         val names = Search.all().map { it.name }
-        choice("◈  موتور جستجو", names, names.indexOf(Search.current().name)) { Store.set("engine", names[it]) }
-        item("✎  موتور سفارشی", Store.str("custom").ifEmpty { "آدرسی که %s دارد" }) {
+        choice("globe|موتور جستجو", names, names.indexOf(Search.current().name)) { Store.set("engine", names[it]) }
+        item("file_code|موتور سفارشی", Store.str("custom").ifEmpty { "آدرسی که %s دارد" }) {
             ask("آدرس با %s", Store.str("custom")) { Store.set("custom", it) }
         }
-        toggle("◐  Safe Search", "safe", false)
+        toggle("eye_off|Safe Search", "safe", false)
 
-        section("⛨  حریم خصوصی و امنیت")
-        toggle("⊘  مسدودکننده تبلیغ و ردیاب", "adblock", true)
-        toggle("{ }  اجرای JavaScript", "js", true)
-        toggle("▣  جلوگیری از اسکرین‌شات", "secure", true)
-        toggle("❐  نگه داشتن تب‌ها بعد از بستن", "restore", false)
-        item("⚿  رمز برنامه", if (Store.locked) "فعال. خالی ذخیره کنید تا حذف شود" else "غیرفعال") {
+        section("shield|حریم خصوصی و امنیت")
+        toggle("shield|مسدودکننده تبلیغ و ردیاب", "adblock", true)
+        toggle("code|اجرای JavaScript", "js", true)
+        toggle("lock|فقط HTTPS", "https", true)
+        toggle("eraser|حذف پارامترهای ردیابی", "strip", true)
+        toggle("fingerprint|ضد اثر انگشت مرورگر", "antifp", true)
+        toggle("timer|قفل خودکار هنگام خروج", "autolock", true)
+        toggle("flame|پاک‌سازی هنگام خروج از برنامه", "autowipe", false)
+        toggle("camera_off|جلوگیری از اسکرین‌شات", "secure", true)
+        toggle("layers|نگه داشتن تب‌ها بعد از بستن", "restore", false)
+        item("key|رمز برنامه", if (Store.locked) "فعال. خالی ذخیره کنید تا حذف شود" else "غیرفعال") {
             ask("رمز جدید", "", password = true) { Store.setPassword(it) }
         }
 
-        section("Aa  ظاهر و اعلان")
-        choice("Aa  فونت", Ui.fonts.map { it.first }, Ui.fonts.indexOfFirst { it.second == Store.str("font", "vazirmatn") }) {
+        section("type|ظاهر و اعلان")
+        choice("type|فونت", Ui.fonts.map { it.first }, Ui.fonts.indexOfFirst { it.second == Store.str("font", "vazirmatn") }) {
             Store.set("font", Ui.fonts[it].second)
         }
-        toggle("◔  اعلان", "notify", false)
+        toggle("bell|اعلان", "notify", false)
 
         setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BG); fitsSystemWindows = true; addView(col) })
         Ui.fadeIn(col)
     }
 
-    private fun section(t: String) = col.addView(Ui.text(this, t, 13f, Ui.DIM), Ui.row(this, col, top = 24))
+    /** Titles are written as "icon|text". */
+    private fun <T : TextView> label(v: T, spec: String, size: Int = 20): T {
+        val res = resources.getIdentifier("i_" + spec.substringBefore('|'), "drawable", packageName)
+        v.text = spec.substringAfter('|')
+        if (res != 0) Ui.withIcon(v, res, size)
+        return v
+    }
+
+    private fun section(t: String) = col.addView(label(Ui.text(this, t, 13f, Ui.DIM), t, 16), Ui.row(this, col, top = 24))
 
     private fun item(title: String, sub: String, onClick: () -> Unit) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = Ui.box(context)
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            addView(Ui.text(context, title))
+            addView(label(Ui.text(context, title), title))
             addView(Ui.text(context, sub, 12f, Ui.DIM).apply { maxLines = 2 })
             setOnClickListener { onClick() }
         }
@@ -99,19 +113,20 @@ class SettingsActivity : Activity() {
 
     private fun toggle(title: String, key: String, def: Boolean, net: Boolean = false) {
         val s = Switch(this).apply {
-            text = title; typeface = Ui.font(context); setTextColor(Ui.FG); textSize = 15f
+            typeface = Ui.font(context); setTextColor(Ui.FG); textSize = 15f
             isChecked = Store.flag(key, def)
             background = Ui.box(context)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(14), dp(12), dp(14))
             setOnCheckedChangeListener { _, v -> Store.set(key, v); if (net) netChanged = true }
         }
+        label(s, title)
         col.addView(s, Ui.row(this, col))
     }
 
     private fun choice(title: String, options: List<String>, selected: Int, onPick: (Int) -> Unit) =
         item(title, options.getOrElse(selected) { "" }) {
-            AlertDialog.Builder(this).setTitle(title)
+            AlertDialog.Builder(this).setTitle(title.substringAfter('|'))
                 .setSingleChoiceItems(options.toTypedArray(), selected) { d, i -> onPick(i); d.dismiss(); build() }.show()
         }
 
