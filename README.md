@@ -10,11 +10,11 @@
 <a href="https://github.com/VisualC5x/Lango-X/issues"><img height="30" src="https://img.shields.io/badge/bug-report-D64545?style=plastic&logo=github&logoColor=white" alt="bug"></a>
 
 <a href="https://github.com/VisualC5x/Lango-X/actions"><img height="30" src="https://img.shields.io/badge/Build-passing-3FB911?style=plastic&logo=githubactions&logoColor=white" alt="Build"></a>
-<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.4.0-E8643C?style=plastic" alt="Release"></a>
+<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.4.1-E8643C?style=plastic" alt="Release"></a>
 <img height="30" src="https://img.shields.io/badge/Engines-7%2B-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
 <img height="30" src="https://img.shields.io/badge/Connections-VLESS%20%7C%20Tor%20%7C%20Proxy-0079C1?style=plastic&logo=torproject&logoColor=white" alt="Connections">
 
-<img height="30" src="https://img.shields.io/badge/Version-v1.4.0-E8643C?style=plastic" alt="Version">
+<img height="30" src="https://img.shields.io/badge/Version-v1.4.1-E8643C?style=plastic" alt="Version">
 <img height="30" src="https://img.shields.io/badge/Language-Kotlin-8A2BE2?style=plastic&logo=kotlin&logoColor=white" alt="Language">
 <img height="30" src="https://img.shields.io/badge/Platforms-Android64-3FB911?style=plastic&logo=android&logoColor=white" alt="Platforms">
 
@@ -121,8 +121,9 @@ Lango-X
 
 | Version | Highlights | File |
 |---|---|---|
-| **1.4.0** | Search types, new top bar and search page | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.0) |
-| 1.3.0 | Long press menu, GIF label, error page, engine icons | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.0) |
+| **1.4.1** | Icon fix | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.1) |
+| 1.4.0 | Search types, new top bar and search page | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.0) |
+| 1.3.0 | Long press menu, GIF label, error page, engine icons | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.1) |
 | 1.2.0 | English interface, new home, panels and logo | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.2.0) |
 | 1.1.0 | Security hardening | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.1.0) |
 | 1.0.0 | First release | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.0.0) |

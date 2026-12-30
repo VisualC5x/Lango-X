@@ -1,3 +1,7 @@
+## 1.4.1
+
+- Fixed the Music and Memes icons
+
 ## 1.4.0
 
 - Remove the app password from Settings
