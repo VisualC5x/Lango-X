@@ -123,7 +123,7 @@ Lango-X
 |---|---|---|
 | **1.4.1** | Icon fix | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.1) |
 | 1.4.0 | Search types, new top bar and search page | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.0) |
-| 1.3.0 | Long press menu, GIF label, error page, engine icons | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.1) |
+| 1.3.0 | Long press menu, GIF label, error page, engine icons | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.3.0) |
 | 1.2.0 | English interface, new home, panels and logo | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.2.0) |
 | 1.1.0 | Security hardening | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.1.0) |
 | 1.0.0 | First release | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.0.0) |
