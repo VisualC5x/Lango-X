@@ -22,6 +22,17 @@ object Suggest {
         } catch (e: Exception) { emptyMap() }
     }.start()
 
+    fun complete(input: String): List<String> {
+        val t = input.lowercase()
+        if (t.isBlank()) return emptyList()
+        val last = t.substringAfterLast(' ')
+        val head = t.dropLast(last.length)
+        val found = if (last.length < 2) emptyList() else
+            words.entries.filter { it.key.startsWith(last) && it.key != last }
+                .sortedByDescending { it.value }.take(5).map { head + it.key }
+        return sites.filter { it.startsWith(t) }.take(3) + found
+    }
+
     private fun edits(w: String): Sequence<String> = sequence {
         val letters = 'a'..'z'
         for (i in 0..w.length) {

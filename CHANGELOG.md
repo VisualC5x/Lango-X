@@ -1,3 +1,11 @@
+## 1.4.0
+
+- Remove the app password from Settings
+- 20 search types in one list, up to two can be combined
+- New top bar with a new tab button
+- Full screen search page with share, copy, edit and offline suggestions
+- Copied links are hidden from the clipboard preview
+
 ## 1.3.0
 
 - Long press on images, GIFs, videos and links: open, preview, copy, download, search and share

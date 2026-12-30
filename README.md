@@ -10,11 +10,11 @@
 <a href="https://github.com/VisualC5x/Lango-X/issues"><img height="30" src="https://img.shields.io/badge/bug-report-D64545?style=plastic&logo=github&logoColor=white" alt="bug"></a>
 
 <a href="https://github.com/VisualC5x/Lango-X/actions"><img height="30" src="https://img.shields.io/badge/Build-passing-3FB911?style=plastic&logo=githubactions&logoColor=white" alt="Build"></a>
-<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.3.0-E8643C?style=plastic" alt="Release"></a>
+<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.4.0-E8643C?style=plastic" alt="Release"></a>
 <img height="30" src="https://img.shields.io/badge/Engines-7%2B-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
 <img height="30" src="https://img.shields.io/badge/Connections-VLESS%20%7C%20Tor%20%7C%20Proxy-0079C1?style=plastic&logo=torproject&logoColor=white" alt="Connections">
 
-<img height="30" src="https://img.shields.io/badge/Version-v1.3.0-E8643C?style=plastic" alt="Version">
+<img height="30" src="https://img.shields.io/badge/Version-v1.4.0-E8643C?style=plastic" alt="Version">
 <img height="30" src="https://img.shields.io/badge/Language-Kotlin-8A2BE2?style=plastic&logo=kotlin&logoColor=white" alt="Language">
 <img height="30" src="https://img.shields.io/badge/Platforms-Android64-3FB911?style=plastic&logo=android&logoColor=white" alt="Platforms">
 
@@ -35,7 +35,7 @@ Lango X is a full private browser for Android. It keeps no history, wipes cookie
 
 | | |
 |---|---|
-| <img src="docs/icons/search.svg" width="18" alt=""> **Search** | Lango, Google, Brave, Bing, DuckDuckGo, Yahoo, Yandex and your own, web, images, videos and news |
+| <img src="docs/icons/search.svg" width="18" alt=""> **Search** | Lango, Google, Brave, Bing, DuckDuckGo, Yahoo, Yandex and your own, 20 search types, two can be combined |
 | <img src="docs/icons/check.svg" width="18" alt=""> **Did you mean** | Offline spelling and site address suggestions |
 | <img src="docs/icons/globe.svg" width="18" alt=""> **Tabs** | Multiple tabs with optional restore |
 | <img src="docs/icons/bookmark-plus.svg" width="18" alt=""> **Shortcuts** | Up to 10 sites on the home page |
@@ -121,7 +121,8 @@ Lango-X
 
 | Version | Highlights | File |
 |---|---|---|
-| **1.3.0** | Long press menu, GIF label, error page, engine icons | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.3.0) |
+| **1.4.0** | Search types, new top bar and search page | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.0) |
+| 1.3.0 | Long press menu, GIF label, error page, engine icons | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.0) |
 | 1.2.0 | English interface, new home, panels and logo | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.2.0) |
 | 1.1.0 | Security hardening | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.1.0) |
 | 1.0.0 | First release | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.0.0) |

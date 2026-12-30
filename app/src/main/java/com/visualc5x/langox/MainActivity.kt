@@ -34,7 +34,7 @@ class Tab(var web: WebView? = null, var title: String = "New tab", var url: Stri
 class MainActivity : Activity() {
     private val tabs = mutableListOf<Tab>()
     private var cur = 0
-    private var sub = 0
+    private var omni: android.app.Dialog? = null
     private var unlocked = false
     private var asking = false
     private lateinit var content: FrameLayout
@@ -74,6 +74,7 @@ class MainActivity : Activity() {
         asking = true
         unlocked = false
         content.visibility = View.INVISIBLE
+        omni?.dismiss()
         Kit.closeAll()
         Kit.panel(this, "Unlock Lango X", R.drawable.i_lock, cancelable = false) { body, d ->
             val input = Kit.field(this, "Password", type = InputType.TYPE_TEXT_VARIATION_PASSWORD)
@@ -125,7 +126,11 @@ class MainActivity : Activity() {
     private fun build() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Ui.BG); fitsSystemWindows = true }
         val bar = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(6), dp(6), dp(6)) }
-        address = input("Search or enter address") { go(it) }.apply {
+        address = input("Search or type URL") { go(it) }.apply {
+            isFocusable = false
+            setOnClickListener { openOmni() }
+            setCompoundDrawablesRelative(Ui.icon(context, R.drawable.i_settings_2, 18, Ui.DIM), null, null, null)
+            compoundDrawablePadding = dp(10)
             background = Ui.box(context, radius = 22)
             setPadding(dp(16), dp(10), dp(16), dp(10))
         }
@@ -135,9 +140,9 @@ class MainActivity : Activity() {
         }
         bar.addView(button(R.drawable.i_house, "Home") { open("") })
         bar.addView(address, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        bar.addView(tabButton, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(6) })
+        bar.addView(button(R.drawable.i_plus, "New tab") { newTab() })
+        bar.addView(tabButton, LinearLayout.LayoutParams(dp(28), dp(28)))
         bar.addView(button(R.drawable.i_more_vertical, "Menu") { menu() })
-        bar.addView(button(R.drawable.i_settings, "Settings") { settings() })
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
         hintBar = Ui.text(this, "", 13f).apply {
             background = Ui.box(context, radius = 14)
@@ -153,6 +158,27 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun openOmni() {
+        if (!unlocked) return
+        val t = tabs[cur]
+        val saved = Store.list("shortcuts").map { it.getString("name") to it.getString("url") }
+        omni = Omni.show(this, t.url, t.title, saved) { go(it) }
+    }
+
+    private fun kindsPanel() {
+        Kit.panel(this, "Search type (up to 2)", R.drawable.i_search, onClose = { if (unlocked) show(cur) }) { body, d ->
+            fun draw() {
+                body.removeAllViews()
+                Search.kinds.forEach { k ->
+                    val on = k in Search.picked
+                    body.addView(Kit.row(this, Item(ic(k.icon), k.name, selected = on) { Search.toggle(k); draw() }), Ui.row(this, body, top = 6))
+                }
+                body.addView(Kit.button(this, "Done", R.drawable.i_check) { d.dismiss() }, Ui.row(this, body, top = 12))
+            }
+            draw()
+        }
+    }
+
     private fun settings() {
         SettingsPanel(this) { if (unlocked) { show(cur); notification() } }.show()
     }
@@ -160,6 +186,7 @@ class MainActivity : Activity() {
     private fun ic(res: Int) = Ui.icon(this, res)
 
     private fun menu() = Kit.list(this, "Menu", R.drawable.i_more_vertical, listOf(
+        Item(ic(R.drawable.i_settings), "Settings") { settings() },
         Item(ic(R.drawable.i_plus), "New tab") { newTab() },
         Item(ic(R.drawable.i_rotate_cw), "Reload") { tabs[cur].web?.reload() },
         Item(ic(R.drawable.i_arrow_right), "Forward") { tabs[cur].web?.goForward() },
@@ -198,7 +225,7 @@ class MainActivity : Activity() {
     private fun go(text: String) {
         if (text.isBlank()) return
         hideKeyboard(address)
-        open(Search.resolve(text, sub))
+        open(Search.resolve(text))
         if (!Store.flag("suggest", true)) return
         Thread {
             val fixed = Suggest.fix(text) ?: return@Thread
@@ -207,7 +234,7 @@ class MainActivity : Activity() {
                 hintBar.text = "Did you mean: $fixed ?"
                 hintBar.visibility = View.VISIBLE
                 Ui.fadeIn(hintBar)
-                hintBar.setOnClickListener { hintBar.visibility = View.GONE; open(Search.resolve(fixed, sub)) }
+                hintBar.setOnClickListener { hintBar.visibility = View.GONE; open(Search.resolve(fixed)) }
             }
         }.start()
     }
@@ -349,20 +376,10 @@ class MainActivity : Activity() {
         searchBox.addView(button(R.drawable.i_search, "Search") { go(search.text.toString()) })
         col.addView(searchBox, Ui.row(this, col, top = 22))
 
-        val kinds = listOf(R.drawable.i_globe, R.drawable.i_image, R.drawable.i_video, R.drawable.i_newspaper)
-        val chips = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        val views = mutableListOf<TextView>()
-        fun paint() = views.forEachIndexed { i, v -> v.alpha = if (i == sub) 1f else 0.45f }
-        Search.subs.forEachIndexed { i, s ->
-            val chip = Ui.chip(this, s) { sub = i; paint() }
-            chip.setCompoundDrawablesRelative(Ui.icon(this, kinds[i], 14), null, null, null)
-            chip.compoundDrawablePadding = dp(5)
-            chip.setPadding(dp(9), dp(8), dp(10), dp(8))
-            views.add(chip)
-            chips.addView(chip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(2); marginEnd = dp(2) })
-        }
-        paint()
-        col.addView(chips, Ui.row(this, col, top = 12))
+        val types = Ui.chip(this, Search.picked.joinToString(" + ") { it.name }) { kindsPanel() }
+        types.setCompoundDrawablesRelative(Ui.icon(this, Search.picked[0].icon, 16), null, Ui.icon(this, R.drawable.i_list, 16), null)
+        types.compoundDrawablePadding = dp(10)
+        col.addView(types, Ui.row(this, col, WRAP_CONTENT, 12))
 
         label(col, "QUICK ACTIONS")
         grid(col, listOf(
@@ -531,6 +548,7 @@ class MainActivity : Activity() {
         super.onStop()
         if (!unlocked || tabs.isEmpty()) return
         val left = !isChangingConfigurations
+        if (left && Store.locked) omni?.dismiss()
         if (left && Store.flag("autowipe", false)) { Kit.closeAll(); clearSession(); show(0) }
         if (left && Store.locked && Store.flag("autolock", true)) {
             Kit.closeAll(); unlocked = false; content.visibility = View.INVISIBLE
@@ -541,6 +559,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        omni?.dismiss()
         Kit.closeAll()
         if (isFinishing) {
             tabs.forEach { it.web?.destroy() }

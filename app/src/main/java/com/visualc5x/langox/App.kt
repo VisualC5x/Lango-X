@@ -102,6 +102,8 @@ object Vault {
     } catch (e: Exception) { null }
 }
 
+class Kind(val name: String, val icon: Int, val words: String = "", val media: String = "")
+
 class Engine(val name: String, val url: String, val safeOff: String = "")
 
 object Search {
@@ -114,7 +116,39 @@ object Search {
         Engine("Yahoo", "https://search.yahoo.com/search?p=%s", "&vm=p"),
         Engine("Yandex", "https://yandex.com/search/?text=%s"),
     )
-    val subs = listOf("Web", "Images", "Videos", "News")
+    val kinds = listOf(
+        Kind("Web", R.drawable.i_globe),
+        Kind("Images", R.drawable.i_image, media = "images"),
+        Kind("GIFs", R.drawable.i_film, "gif", "images"),
+        Kind("Videos", R.drawable.i_video, media = "videos"),
+        Kind("News", R.drawable.i_newspaper, media = "news"),
+        Kind("Shorts", R.drawable.i_clapperboard, "shorts", "videos"),
+        Kind("Stickers", R.drawable.i_sticker, "sticker", "images"),
+        Kind("Wallpapers", R.drawable.i_wallpaper, "wallpaper", "images"),
+        Kind("PNG", R.drawable.i_shapes, "transparent png", "images"),
+        Kind("Icons", R.drawable.i_box, "icon svg", "images"),
+        Kind("Memes", R.drawable.i_smile, "meme", "images"),
+        Kind("Music", R.drawable.i_music, "music"),
+        Kind("PDF", R.drawable.i_file_text, "filetype:pdf"),
+        Kind("Books", R.drawable.i_book, "book"),
+        Kind("Papers", R.drawable.i_graduation_cap, "research paper"),
+        Kind("Code", R.drawable.i_code, "source code github"),
+        Kind("Maps", R.drawable.i_map, "map"),
+        Kind("Shopping", R.drawable.i_shopping_bag, "buy price"),
+        Kind("Forums", R.drawable.i_message_circle, "forum discussion"),
+        Kind("Social", R.drawable.i_users, "profile social"),
+    )
+    val picked = mutableListOf(kinds[0])
+
+    fun toggle(k: Kind) {
+        if (k in picked) picked.remove(k)
+        else {
+            if (k.name == "Web") picked.clear() else picked.removeAll { it.name == "Web" }
+            if (picked.size == 2) picked.removeAt(0)
+            picked.add(k)
+        }
+        if (picked.isEmpty()) picked.add(kinds[0])
+    }
 
     fun all(): List<Engine> {
         val custom = Store.str("custom")
@@ -135,20 +169,24 @@ object Search {
     }
     fun current() = all().firstOrNull { it.name == Store.str("engine") } ?: engines[0]
 
-    fun resolve(input: String, sub: Int): String {
+    fun resolve(input: String): String {
         val t = input.trim()
         if (t.startsWith("http://") || t.startsWith("https://")) return t
-        if (!t.contains(' ') && t.contains('.') && sub == 0) return "https://$t"
+        val plain = picked.all { it.name == "Web" }
+        if (!t.contains(' ') && t.contains('.') && plain) return "https://$t"
         val e = current()
-        val q = Uri.encode(t)
-        val kind = listOf("", "images", "videos", "news").getOrElse(sub) { "" }
+        val words = (listOf(t) + picked.map { it.words }).filter { it.isNotEmpty() }.joinToString(" ")
+        val q = Uri.encode(words)
+        val media = picked.firstOrNull { it.media.isNotEmpty() }?.media.orEmpty()
         var url = when {
-            sub == 0 -> e.url.replace("%s", q)
-            e.name == "Google" -> "https://www.google.com/search?q=$q&tbm=" + listOf("", "isch", "vid", "nws")[sub]
-            e.name == "Bing" -> "https://www.bing.com/$kind/search?q=$q"
-            e.name == "Brave" -> "https://search.brave.com/$kind?q=$q"
-            e.name == "DuckDuckGo" || e.name == "Lango" -> "https://duckduckgo.com/?q=$q&iax=$kind&ia=$kind"
-            else -> e.url.replace("%s", Uri.encode("$t $kind"))
+            media.isEmpty() -> e.url.replace("%s", q)
+            e.name == "Google" -> "https://www.google.com/search?q=$q&tbm=" +
+                mapOf("images" to "isch", "videos" to "vid", "news" to "nws")[media] +
+                if (picked.any { it.name == "GIFs" }) "&tbs=itp:animated" else ""
+            e.name == "Bing" -> "https://www.bing.com/$media/search?q=$q"
+            e.name == "Brave" -> "https://search.brave.com/$media?q=$q"
+            e.name == "DuckDuckGo" || e.name == "Lango" -> "https://duckduckgo.com/?q=$q&iax=$media&ia=$media"
+            else -> e.url.replace("%s", Uri.encode("$words $media"))
         }
         if (!Store.flag("safe", false)) url += e.safeOff
         return url

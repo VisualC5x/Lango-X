@@ -66,8 +66,16 @@ class SettingsPanel(private val a: Activity, private val onClose: () -> Unit) {
         toggle(R.drawable.i_flame, "Wipe when leaving", "autowipe", false)
         toggle(R.drawable.i_camera_off, "Block screenshots", "secure", true)
         toggle(R.drawable.i_copy, "Keep tabs after closing", "restore", false)
-        item(R.drawable.i_key, "App password", if (Store.locked) "On. Save an empty value to remove" else "Off") {
+        item(R.drawable.i_key, "App password", if (Store.locked) "On. Tap to change" else "Off") {
             Kit.ask(a, "New password", password = true) { Store.setPassword(it); build() }
+        }
+
+        if (Store.locked) item(R.drawable.i_trash_2, "Remove password", "Asks for the current password") {
+            Kit.ask(a, "Current password", password = true) {
+                if (Store.checkPassword(it)) { Store.setPassword(""); Kit.toast(a, "Password removed") }
+                else Kit.toast(a, "Wrong password")
+                build()
+            }
         }
 
         section("Appearance")

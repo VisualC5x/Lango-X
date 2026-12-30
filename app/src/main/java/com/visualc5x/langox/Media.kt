@@ -97,7 +97,9 @@ object Media {
     }
 
     fun copyText(c: Context, text: String) {
-        c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("link", text))
+        c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("link", text).apply {
+            description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        })
         Kit.toast(c, "Link copied")
     }
 }
