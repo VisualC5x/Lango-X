@@ -1,7 +1,16 @@
 package com.visualc5x.langox
 
 import android.app.Application
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.StateListAnimator
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -97,25 +106,13 @@ class Engine(val name: String, val url: String, val safeOff: String = "")
 
 object Search {
     val engines = listOf(
-        Engine("DuckDuckGo", "https://duckduckgo.com/?q=%s", "&kp=-2"),
+        Engine("Lango", "https://lite.duckduckgo.com/lite/?q=%s", "&kp=-2"),
         Engine("Google", "https://www.google.com/search?q=%s", "&safe=off"),
-        Engine("Bing", "https://www.bing.com/search?q=%s", "&adlt=off"),
         Engine("Brave", "https://search.brave.com/search?q=%s", "&safesearch=off"),
-        Engine("Startpage", "https://www.startpage.com/sp/search?query=%s", "&qadf=none"),
+        Engine("Bing", "https://www.bing.com/search?q=%s", "&adlt=off"),
+        Engine("DuckDuckGo", "https://duckduckgo.com/?q=%s", "&kp=-2"),
         Engine("Yahoo", "https://search.yahoo.com/search?p=%s", "&vm=p"),
         Engine("Yandex", "https://yandex.com/search/?text=%s"),
-        Engine("Qwant", "https://www.qwant.com/?q=%s", "&s=0"),
-        Engine("Ecosia", "https://www.ecosia.org/search?q=%s"),
-        Engine("Mojeek", "https://www.mojeek.com/search?q=%s", "&safe=0"),
-        Engine("Swisscows", "https://swisscows.com/en/web?query=%s"),
-        Engine("MetaGer", "https://metager.org/meta/meta.ger3?eingabe=%s"),
-        Engine("Baidu", "https://www.baidu.com/s?wd=%s"),
-        Engine("Naver", "https://search.naver.com/search.naver?query=%s"),
-        Engine("Seznam", "https://search.seznam.cz/?q=%s"),
-        Engine("Ask", "https://www.ask.com/web?q=%s"),
-        Engine("Wikipedia", "https://www.wikipedia.org/w/index.php?search=%s"),
-        Engine("YouTube", "https://www.youtube.com/results?search_query=%s"),
-        Engine("GitHub", "https://github.com/search?q=%s"),
     )
     val subs = listOf("Web", "Images", "Videos", "News")
 
@@ -126,7 +123,16 @@ object Search {
     private val colors = intArrayOf(0xFFE8643C.toInt(), 0xFF3B82F6.toInt(), 0xFF10B981.toInt(), 0xFF8B5CF6.toInt(),
         0xFFEF4444.toInt(), 0xFF0EA5E9.toInt(), 0xFFD97706.toInt(), 0xFFDB2777.toInt())
     fun color(name: String) = colors[Math.floorMod(name.hashCode(), colors.size)]
-    fun badge(e: Engine) = Badge(e.name.take(2), color(e.name))
+    fun badge(c: Context, e: Engine): Drawable {
+        if (e.name == "Lango") return LayerDrawable(arrayOf(Ui.box(c, 0xFF000000.toInt(), 8), c.getDrawable(R.drawable.ic_fg)!!))
+        return try {
+            c.assets.open("engines/${e.name}.png").use { BitmapDrawable(c.resources, BitmapFactory.decodeStream(it)!!) }
+        } catch (ex: Exception) { Badge(e.name.take(1), color(e.name)) }
+    }
+    fun forUrl(url: String): Engine? {
+        val host = Uri.parse(url).host.orEmpty()
+        return engines.drop(1).firstOrNull { host.endsWith(Uri.parse(it.url).host.orEmpty().removePrefix("www.").removePrefix("search.")) }
+    }
     fun current() = all().firstOrNull { it.name == Store.str("engine") } ?: engines[0]
 
     fun resolve(input: String, sub: Int): String {
@@ -141,7 +147,7 @@ object Search {
             e.name == "Google" -> "https://www.google.com/search?q=$q&tbm=" + listOf("", "isch", "vid", "nws")[sub]
             e.name == "Bing" -> "https://www.bing.com/$kind/search?q=$q"
             e.name == "Brave" -> "https://search.brave.com/$kind?q=$q"
-            e.name == "DuckDuckGo" -> "https://duckduckgo.com/?q=$q&iax=$kind&ia=$kind"
+            e.name == "DuckDuckGo" || e.name == "Lango" -> "https://duckduckgo.com/?q=$q&iax=$kind&ia=$kind"
             else -> e.url.replace("%s", Uri.encode("$t $kind"))
         }
         if (!Store.flag("safe", false)) url += e.safeOff
@@ -173,6 +179,7 @@ object Ui {
         background = box(c, radius = 20)
         setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8))
         setOnClickListener { onClick() }
+        press(this, 20)
     }
     fun icon(c: Context, res: Int, size: Int = 20, tint: Int = FG) = c.getDrawable(res)!!.mutate().apply {
         setTint(tint); setBounds(0, 0, dp(c, size), dp(c, size))
@@ -180,6 +187,18 @@ object Ui {
     fun withIcon(v: TextView, res: Int, size: Int = 20) {
         v.setCompoundDrawablesRelative(icon(v.context, res, size), null, null, null)
         v.compoundDrawablePadding = dp(v.context, 12)
+    }
+    fun press(v: View, radius: Int = 18) {
+        v.isClickable = true
+        v.foreground = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, box(v.context, 0xFFFFFFFF.toInt(), radius))
+        v.stateListAnimator = StateListAnimator().apply {
+            fun to(x: Float) = AnimatorSet().apply {
+                playTogether(ObjectAnimator.ofFloat(v, "scaleX", x), ObjectAnimator.ofFloat(v, "scaleY", x))
+                duration = 110
+            }
+            addState(intArrayOf(android.R.attr.state_pressed), to(0.94f))
+            addState(intArrayOf(), to(1f))
+        }
     }
     fun fadeIn(v: View) { v.alpha = 0f; v.animate().alpha(1f).setDuration(220).start() }
     fun row(c: Context, v: View, w: Int = ViewGroup.LayoutParams.MATCH_PARENT, top: Int = 8) =

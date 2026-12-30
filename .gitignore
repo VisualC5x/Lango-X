@@ -3,3 +3,6 @@ build/
 *.jks
 local.properties
 app/src/main/jniLibs/
+app/src/main/assets/engines/
+app/src/main/assets/words.txt
+app/src/main/assets/blocklist.txt

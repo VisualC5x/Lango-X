@@ -19,6 +19,8 @@ object Net {
     private const val TOR_PORT = 17891
     private var xray: Process? = null
     private var torRunning = false
+    var port = 0
+        private set
     var error = ""
         private set
     private var ready = false
@@ -54,16 +56,17 @@ object Net {
         }
     }
 
-    private fun route(port: Int) {
+    private fun route(target: Int) {
+        port = target
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-            if (port != 0) error = "Your WebView does not support proxies. Please update it"
+            if (target != 0) error = "Your WebView does not support proxies. Please update it"
             done()
             return
         }
         val main = java.util.concurrent.Executor { Handler(Looper.getMainLooper()).post(it) }
-        if (port == 0) ProxyController.getInstance().clearProxyOverride(main) { done() }
+        if (target == 0) ProxyController.getInstance().clearProxyOverride(main) { done() }
         else ProxyController.getInstance().setProxyOverride(
-            ProxyConfig.Builder().addProxyRule("socks5://127.0.0.1:$port").build(), main) { done() }
+            ProxyConfig.Builder().addProxyRule("socks5://127.0.0.1:$target").build(), main) { done() }
     }
 
     fun safeToLoad() = Store.str("mode", "direct") == "direct" ||

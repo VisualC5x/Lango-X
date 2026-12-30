@@ -10,13 +10,20 @@
 <a href="https://github.com/VisualC5x/Lango-X/issues"><img height="30" src="https://img.shields.io/badge/bug-report-D64545?style=plastic&logo=github&logoColor=white" alt="bug"></a>
 
 <a href="https://github.com/VisualC5x/Lango-X/actions"><img height="30" src="https://img.shields.io/badge/Build-passing-3FB911?style=plastic&logo=githubactions&logoColor=white" alt="Build"></a>
-<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.2.0-E8643C?style=plastic" alt="Release"></a>
-<img height="30" src="https://img.shields.io/badge/Engines-19%2B-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
+<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.3.0-E8643C?style=plastic" alt="Release"></a>
+<img height="30" src="https://img.shields.io/badge/Engines-7%2B-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
 <img height="30" src="https://img.shields.io/badge/Connections-VLESS%20%7C%20Tor%20%7C%20Proxy-0079C1?style=plastic&logo=torproject&logoColor=white" alt="Connections">
 
-<img height="30" src="https://img.shields.io/badge/Version-v1.2.0-E8643C?style=plastic" alt="Version">
+<img height="30" src="https://img.shields.io/badge/Version-v1.3.0-E8643C?style=plastic" alt="Version">
 <img height="30" src="https://img.shields.io/badge/Language-Kotlin-8A2BE2?style=plastic&logo=kotlin&logoColor=white" alt="Language">
 <img height="30" src="https://img.shields.io/badge/Platforms-Android64-3FB911?style=plastic&logo=android&logoColor=white" alt="Platforms">
+
+<img height="30" src="https://img.shields.io/badge/Min_SDK-26-555555?style=plastic&logo=android&logoColor=white" alt="Min_SDK">
+<img height="30" src="https://img.shields.io/badge/Xray-core-0079C1?style=plastic&logo=v2ray&logoColor=white" alt="Xray">
+<img height="30" src="https://img.shields.io/badge/History-none-D64545?style=plastic" alt="History">
+<img height="30" src="https://img.shields.io/badge/Ads-blocked-E8643C?style=plastic&logo=adblockplus&logoColor=white" alt="Ads">
+<img height="30" src="https://img.shields.io/badge/Keyboard-incognito-8A2BE2?style=plastic" alt="Keyboard">
+<img height="30" src="https://img.shields.io/badge/Encryption-AES--256--GCM-3FB911?style=plastic&logo=letsencrypt&logoColor=white" alt="Encryption">
 
 </div>
 
@@ -28,7 +35,7 @@ Lango X is a full private browser for Android. It keeps no history, wipes cookie
 
 | | |
 |---|---|
-| <img src="docs/icons/search.svg" width="18" alt=""> **Search** | 19 engines plus your own, web, images, videos and news |
+| <img src="docs/icons/search.svg" width="18" alt=""> **Search** | Lango, Google, Brave, Bing, DuckDuckGo, Yahoo, Yandex and your own, web, images, videos and news |
 | <img src="docs/icons/check.svg" width="18" alt=""> **Did you mean** | Offline spelling and site address suggestions |
 | <img src="docs/icons/globe.svg" width="18" alt=""> **Tabs** | Multiple tabs with optional restore |
 | <img src="docs/icons/bookmark-plus.svg" width="18" alt=""> **Shortcuts** | Up to 10 sites on the home page |
@@ -62,6 +69,8 @@ Lango X is a full private browser for Android. It keeps no history, wipes cookie
 | [`Settings.kt`](app/src/main/java/com/visualc5x/langox/Settings.kt) | Settings panel |
 | [`Net.kt`](app/src/main/java/com/visualc5x/langox/Net.kt) | Proxy rules, Xray, Tor, link parsing |
 | [`Web.kt`](app/src/main/java/com/visualc5x/langox/Web.kt) | WebView hardening and blocker |
+| [`Media.kt`](app/src/main/java/com/visualc5x/langox/Media.kt) | Download, copy and share |
+| [`FloatService.kt`](app/src/main/java/com/visualc5x/langox/FloatService.kt) | Floating window |
 | [`Suggest.kt`](app/src/main/java/com/visualc5x/langox/Suggest.kt) | Did you mean |
 | [`App.kt`](app/src/main/java/com/visualc5x/langox/App.kt) | Storage, encryption, search engines |
 
@@ -94,6 +103,28 @@ cacheDir.deleteRecursively()
 ```kotlin
 val spec = PBEKeySpec(pass.toCharArray(), salt, 120_000, 256)
 ```
+
+## <img src="docs/icons/list.svg" width="22" alt=""> Project files
+
+```text
+Lango-X
+├── app/src/main/java        Kotlin source
+├── app/src/main/res         icons and theme
+├── app/src/main/assets      fonts
+├── docs                     banner and icons
+├── .github/workflows        build and release
+├── CHANGELOG.md
+└── VERSION
+```
+
+## <img src="docs/icons/download.svg" width="22" alt=""> Releases
+
+| Version | Highlights | File |
+|---|---|---|
+| **1.3.0** | Long press menu, GIF label, error page, engine icons | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.3.0) |
+| 1.2.0 | English interface, new home, panels and logo | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.2.0) |
+| 1.1.0 | Security hardening | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.1.0) |
+| 1.0.0 | First release | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.0.0) |
 
 ## <img src="docs/icons/triangle-alert.svg" width="22" alt=""> Security warnings
 

@@ -1,3 +1,14 @@
+## 1.3.0
+
+- Long press on images, GIFs, videos and links: open, preview, copy, download, search and share
+- Downloads use the same proxy, config or Tor connection as the pages
+- GIF label under animated images
+- Readable error page and dark rendering for web pages
+- Search engines: Lango, Google, Brave, Bing, DuckDuckGo, Yahoo, Yandex, each with its icon
+- Every tab has an icon
+- Incognito keyboard in every field, including web pages
+- Press animation on buttons, panels open in the center
+
 ## 1.2.0
 
 - The whole app is now in English

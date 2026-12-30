@@ -107,6 +107,7 @@ object Kit {
             setPadding(dp(c, 14), dp(c, 12), dp(c, 12), dp(c, 12))
             setOnClickListener { item.action() }
         }
+        Ui.press(row)
         item.icon?.let { row.addView(ImageView(c).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dp(c, 28), dp(c, 28))) }
         val texts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(c, 12), 0, dp(c, 8), 0) }
         texts.addView(Ui.text(c, item.label, 14.5f))
@@ -145,10 +146,12 @@ object Kit {
         setCompoundDrawablesRelative(d, null, null, null)
         compoundDrawablePadding = dp(c, 8)
         setOnClickListener { onClick() }
+        Ui.press(this, 22)
     }
 
     fun field(c: Context, hint: String, value: String = "", type: Int = InputType.TYPE_TEXT_VARIATION_URI) = EditText(c).apply {
         this.hint = hint
+        imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         setText(value)
         inputType = InputType.TYPE_CLASS_TEXT or type
         typeface = Ui.font(c)
@@ -198,6 +201,7 @@ object Kit {
                 start()
             }
         }
+        Ui.press(box, 22)
         box.setOnClickListener {
             if (busy) return@setOnClickListener
             busy = true

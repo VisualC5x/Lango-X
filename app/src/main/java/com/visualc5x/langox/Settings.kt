@@ -11,7 +11,7 @@ class SettingsPanel(private val a: Activity, private val onClose: () -> Unit) {
 
     private val modes = listOf("direct" to "Direct", "proxy" to "Proxy", "config" to "Config (VLESS and more)", "tor" to "Tor network")
 
-    fun show(): Dialog = Kit.panel(a, "Settings", R.drawable.i_settings, fromTop = true, onClose = {
+    fun show(): Dialog = Kit.panel(a, "Settings", R.drawable.i_settings, onClose = {
         if (netChanged) {
             Net.apply(a.applicationContext)
             Kit.toast(a, Net.error)
@@ -48,7 +48,7 @@ class SettingsPanel(private val a: Activity, private val onClose: () -> Unit) {
 
         section("Search")
         val engines = Search.all()
-        choice("Search engine", R.drawable.i_globe, engines.map { Item(Search.badge(it), it.name) {} },
+        choice("Search engine", R.drawable.i_globe, engines.map { Item(Search.badge(a, it), it.name) {} },
             engines.indexOfFirst { it.name == Search.current().name }) { Store.set("engine", engines[it].name) }
         item(R.drawable.i_file_code, "Custom engine", Store.str("custom").ifEmpty { "Any address containing %s" }) {
             Kit.ask(a, "Address with %s", Store.str("custom")) { Store.set("custom", it); build() }

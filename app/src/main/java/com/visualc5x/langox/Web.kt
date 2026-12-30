@@ -5,6 +5,10 @@ import android.content.Context
 import android.net.Uri
 import android.net.http.SslError
 import android.webkit.*
+import android.text.TextUtils
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
@@ -26,9 +30,19 @@ object AdBlock {
     }
 }
 
+class PrivateWebView(c: Context) : WebView(c) {
+    override fun onCreateInputConnection(out: EditorInfo): InputConnection? {
+        val connection = super.onCreateInputConnection(out)
+        out.imeOptions = out.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        return connection
+    }
+}
+
 object Web {
     @SuppressLint("SetJavaScriptEnabled")
-    fun create(c: Context): WebView = WebView(c).apply {
+    fun create(c: Context): WebView = PrivateWebView(c).apply {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING))
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true)
         setBackgroundColor(Ui.BG)
         settings.apply {
             javaScriptEnabled = Store.flag("js", true)
@@ -54,6 +68,7 @@ object Web {
                 "hide(Navigator.prototype,'globalPrivacyControl',true);"
             if (Store.flag("antifp", true)) js += FINGERPRINT
             WebViewCompat.addDocumentStartJavaScript(this, "(()=>{$js})()", setOf("*"))
+            WebViewCompat.addDocumentStartJavaScript(this, PAGE, setOf("*"))
         }
     }
 
@@ -67,6 +82,31 @@ object Web {
         "const u=HTMLCanvasElement.prototype.toDataURL;" +
         "HTMLCanvasElement.prototype.toDataURL=function(...a){const c=this.getContext('2d');" +
         "if(c&&this.width&&this.height)c.putImageData(c.getImageData(0,0,this.width,this.height),0,0);return u.apply(this,a)};"
+
+    private const val PAGE =
+        "(()=>{addEventListener('touchstart',e=>{const t=e.touches[0];window.__lxp=[t.clientX,t.clientY]},{capture:true,passive:true});" +
+        "let w=0;const mark=()=>{w=0;for(const i of document.images){if(i.dataset.lx||!/\\.gif(\\?|#|$)/i.test(i.currentSrc||i.src)||i.width<60)continue;" +
+        "i.dataset.lx=1;const b=document.createElement('div');b.textContent='GIF';" +
+        "b.style.cssText='font:700 11px sans-serif;color:#fff;background:#000;border:1px solid #777;border-radius:6px;padding:1px 7px;margin:3px auto;width:max-content';" +
+        "i.insertAdjacentElement('afterend',b)}};const later=()=>{if(!w)w=setTimeout(mark,400)};" +
+        "addEventListener('DOMContentLoaded',()=>{later();new MutationObserver(later).observe(document.body,{childList:true,subtree:true})});" +
+        "addEventListener('load',later,true)})()"
+
+    const val AT_TOUCH =
+        "(()=>{const p=window.__lxp;if(!p)return null;const r={};for(const e of document.elementsFromPoint(p[0],p[1])){" +
+        "if(e.tagName==='VIDEO'&&!r.video)r.video=e.currentSrc||e.src;if(e.tagName==='IMG'&&!r.image)r.image=e.currentSrc||e.src;" +
+        "const a=e.closest('a[href]');if(a&&!r.link)r.link=a.href}return r})()"
+
+    fun errorPage(v: WebView, url: String, reason: String) {
+        val safeUrl = TextUtils.htmlEncode(url)
+        val html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+            "<meta name='color-scheme' content='dark'></head>" +
+            "<body style='background:#0B0B0C;color:#EDEDEF;font-family:sans-serif;text-align:center;padding:64px 24px'>" +
+            "<h2>Page could not load</h2><p style='color:#C9C9CF'>${TextUtils.htmlEncode(reason)}</p>" +
+            "<p style='color:#8B8B93;word-break:break-all'>$safeUrl</p>" +
+            "<a href='$safeUrl' style='display:inline-block;background:#EDEDEF;color:#0B0B0C;border-radius:24px;padding:12px 28px;text-decoration:none'>Try again</a></body></html>"
+        v.loadDataWithBaseURL(url, html, "text/html", "utf-8", url)
+    }
 
     private val trackers = setOf("fbclid", "gclid", "dclid", "msclkid", "yclid", "igshid", "mc_eid", "twclid")
     val headers = mapOf("DNT" to "1", "Sec-GPC" to "1")
@@ -97,7 +137,13 @@ object Web {
             v.loadUrl(safe, headers)
             return true
         }
-        override fun onReceivedSslError(v: WebView, h: SslErrorHandler, e: SslError) = h.cancel()
+        override fun onReceivedSslError(v: WebView, h: SslErrorHandler, e: SslError) {
+            h.cancel()
+            if (e.url == v.url) errorPage(v, e.url, "The site certificate is not valid")
+        }
+        override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
+            if (r.isForMainFrame) errorPage(v, r.url.toString(), e.description.toString())
+        }
     }
 
     fun wipe(web: WebView?) {

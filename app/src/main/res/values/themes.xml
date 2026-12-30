@@ -4,6 +4,5 @@
         <item name="android:statusBarColor">#0B0B0C</item>
         <item name="android:navigationBarColor">#0B0B0C</item>
         <item name="android:colorAccent">#E8E8EA</item>
-        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

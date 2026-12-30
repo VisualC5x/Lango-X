@@ -23,6 +23,12 @@ jobs:
           unzip -p /tmp/xray.zip xray > app/src/main/jniLibs/arm64-v8a/libxray.so
           curl -sSfL https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt > app/src/main/assets/words.txt
           curl -sSfL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts | awk '$1=="0.0.0.0" && $2!="0.0.0.0" {print $2}' > app/src/main/assets/blocklist.txt
+      - name: Fetch search engine icons
+        run: |
+          mkdir -p app/src/main/assets/engines
+          for e in Google:google.com Brave:brave.com Bing:bing.com DuckDuckGo:duckduckgo.com Yahoo:yahoo.com Yandex:yandex.com; do
+            curl -sSfL "https://www.google.com/s2/favicons?domain=${e#*:}&sz=128" -o "app/src/main/assets/engines/${e%:*}.png" || rm -f "app/src/main/assets/engines/${e%:*}.png"
+          done
       - name: Signing key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}

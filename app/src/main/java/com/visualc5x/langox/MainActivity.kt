@@ -108,6 +108,7 @@ class MainActivity : Activity() {
         background = null
         minimumWidth = dp(40); minimumHeight = dp(42)
         setOnClickListener { onClick() }
+        Ui.press(this, 22)
     }
 
     private fun input(hint: String, onGo: (String) -> Unit) = EditText(this).apply {
@@ -130,6 +131,7 @@ class MainActivity : Activity() {
         }
         tabButton = Ui.text(this, "1", 13f).apply {
             gravity = Gravity.CENTER; background = Ui.box(context, radius = 10); setOnClickListener { showTabs() }
+            Ui.press(this, 10)
         }
         bar.addView(button(R.drawable.i_house, "Home") { open("") })
         bar.addView(address, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -166,7 +168,7 @@ class MainActivity : Activity() {
         Item(ic(R.drawable.i_user_x), "New identity") { newIdentity() },
         Item(ic(R.drawable.i_shield_check), "Check my IP") { ipCheck() },
         Item(ic(R.drawable.i_power), "Wipe and exit") { panic() },
-    ), fromTop = true)
+    ))
 
     private fun ipCheck() { newTab(); open("https://check.torproject.org") }
 
@@ -229,9 +231,18 @@ class MainActivity : Activity() {
         t.web = w
         w.webViewClient = object : Web.Client() {
             override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) {
+                if (!url.startsWith("http")) return
                 t.url = url
+                t.icon = null
                 if (t === tabs.getOrNull(cur)) address.setText(url)
             }
+        }
+        w.setOnLongClickListener {
+            val type = w.hitTestResult.type
+            if (type == WebView.HitTestResult.EDIT_TEXT_TYPE) return@setOnLongClickListener false
+            w.evaluateJavascript(Web.AT_TOUCH) { result -> mediaMenu(w, result) }
+            type == WebView.HitTestResult.IMAGE_TYPE || type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
+                type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
         }
         w.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(v: WebView, p: Int) {
@@ -242,6 +253,52 @@ class MainActivity : Activity() {
             override fun onPermissionRequest(request: PermissionRequest) = request.deny()
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
                 callback.invoke(origin, false, false)
+        }
+    }
+
+    private fun mediaMenu(w: WebView, result: String) {
+        if (!unlocked || !result.startsWith("{")) return
+        val found = JSONObject(result)
+        val image = found.optString("image")
+        val video = found.optString("video")
+        val link = found.optString("link")
+        val agent = w.settings.userAgentString
+        val media = video.ifEmpty { image }
+        val items = mutableListOf<Item>()
+        if (link.startsWith("http")) {
+            items.add(Item(ic(R.drawable.i_plus), "Open link in new tab") { newTab(); open(link) })
+            items.add(Item(ic(R.drawable.i_link), "Copy link address") { Media.copyText(this, link) })
+        }
+        if (media.isNotEmpty()) {
+            val kind = if (video.isNotEmpty()) "video" else if (image.substringBefore('?').endsWith(".gif", true)) "GIF" else "image"
+            if (media.startsWith("http")) {
+                items.add(Item(ic(R.drawable.i_copy), "Open $kind in new tab") { newTab(); open(media) })
+                items.add(Item(ic(R.drawable.i_link), "Copy $kind address") { Media.copyText(this, media) })
+            }
+            if (video.isEmpty()) {
+                items.add(Item(ic(R.drawable.i_image), "Preview $kind") { preview(media, agent) })
+                items.add(Item(ic(R.drawable.i_copy), "Copy $kind") { Media.copyImage(this, media, agent) })
+                if (media.startsWith("http")) items.add(Item(ic(R.drawable.i_search), "Search $kind with Google Lens") {
+                    newTab(); open("https://lens.google.com/uploadbyurl?url=" + Uri.encode(media))
+                })
+            }
+            items.add(Item(ic(R.drawable.i_download), "Download $kind") { Media.download(this, media, agent) })
+            items.add(Item(ic(R.drawable.i_arrow_right), "Share $kind") { Media.share(this, media, agent) })
+        }
+        if (items.isEmpty()) return
+        Kit.list(this, Web.host(media.ifEmpty { link }).take(40), R.drawable.i_image, items)
+    }
+
+    private fun preview(url: String, agent: String) {
+        Kit.panel(this, "Preview", R.drawable.i_image) { body, _ ->
+            val view = Web.create(this)
+            view.settings.userAgentString = agent
+            view.webViewClient = Web.Client()
+            body.addView(view, LinearLayout.LayoutParams(MATCH_PARENT, dp(360)))
+            val safe = android.text.TextUtils.htmlEncode(url)
+            view.loadDataWithBaseURL(tabs[cur].url,
+                "<body style='margin:0;background:#000;display:flex;height:100vh;align-items:center'><img src='$safe' style='width:100%'></body>",
+                "text/html", "utf-8", null)
         }
     }
 
@@ -282,9 +339,9 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(6), dp(6), dp(6))
         }
         val engines = Search.all()
-        searchBox.addView(Kit.expander(this, Search.badge(Search.current()), Search.current().name) { closed ->
+        searchBox.addView(Kit.expander(this, Search.badge(this, Search.current()), Search.current().name) { closed ->
             Kit.list(this, "Search engine", R.drawable.i_globe, engines.map { e ->
-                Item(Search.badge(e), e.name, selected = e.name == Search.current().name) { Store.set("engine", e.name); show(cur) }
+                Item(Search.badge(this, e), e.name, selected = e.name == Search.current().name) { Store.set("engine", e.name); show(cur) }
             }, onClose = closed)
         })
         val search = input("Search privately") { go(it) }.apply { background = null; setPadding(dp(10), dp(10), dp(6), dp(10)) }
@@ -374,6 +431,7 @@ class MainActivity : Activity() {
                     }, LinearLayout.LayoutParams(dp(56), dp(56)))
                     cell.addView(Ui.text(this, name, 11f, Ui.DIM).apply { gravity = Gravity.CENTER; maxLines = 1 })
                     cell.setOnClickListener { action() }
+                    Ui.press(cell)
                     if (onLong != null) cell.setOnLongClickListener { onLong(r * 4 + c); true }
                 }
                 row.addView(cell, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -411,7 +469,10 @@ class MainActivity : Activity() {
     private fun showTabs() {
         Kit.panel(this, "Tabs", R.drawable.i_copy) { body, d ->
             tabs.forEachIndexed { i, t ->
-                val icon = t.icon?.let { BitmapDrawable(resources, it) } ?: ic(R.drawable.i_globe)
+                val icon: android.graphics.drawable.Drawable = t.icon?.let { BitmapDrawable(resources, it) }
+                    ?: Search.forUrl(t.url)?.let { Search.badge(this, it) }
+                    ?: if (t.url.isEmpty()) Search.badge(this, Search.engines[0])
+                    else Badge(Web.host(t.url).removePrefix("www.").take(1).uppercase(), Search.color(Web.host(t.url)))
                 val close = ImageView(this).apply {
                     setImageDrawable(ic(R.drawable.i_x))
                     setPadding(dp(8), dp(8), dp(8), dp(8))
