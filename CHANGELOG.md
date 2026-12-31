@@ -1,3 +1,7 @@
+## 1.8.1
+
+- Lango theme: one clean search box, no empty gap under the title, black background everywhere
+
 ## 1.8.0
 
 - Removed the Did you mean suggestion
