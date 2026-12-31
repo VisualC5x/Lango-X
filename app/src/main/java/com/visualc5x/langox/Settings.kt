@@ -57,7 +57,6 @@ class SettingsPanel(private val a: Activity, private val openLink: (String) -> U
             Kit.ask(a, "Address with %s", Store.str("custom")) { Store.set("custom", it); build() }
         }
         toggle(R.drawable.i_eye_off, "Safe Search", "safe", false)
-        toggle(R.drawable.i_search, "Did you mean suggestions", "suggest", true)
 
         section("Privacy and security")
         toggle(R.drawable.i_shield, "Ad and tracker blocker", "adblock", true)

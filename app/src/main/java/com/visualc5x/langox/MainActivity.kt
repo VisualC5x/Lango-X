@@ -41,7 +41,6 @@ class MainActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var tabButton: TextView
     private lateinit var progress: ProgressBar
-    private lateinit var hintBar: TextView
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(null)
@@ -145,16 +144,9 @@ class MainActivity : Activity() {
         bar.addView(tabButton, LinearLayout.LayoutParams(dp(28), dp(28)))
         bar.addView(button(R.drawable.i_more_vertical, "Menu") { menu() })
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-        hintBar = Ui.text(this, "", 13f).apply {
-            background = Ui.box(context, radius = 14)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            visibility = View.GONE
-            Ui.withIcon(this, R.drawable.i_search, 16)
-        }
         content = FrameLayout(this)
         root.addView(bar)
         root.addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, dp(2)))
-        root.addView(hintBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { marginStart = dp(8); marginEnd = dp(8) })
         root.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         setContentView(root)
     }
@@ -227,21 +219,9 @@ class MainActivity : Activity() {
         if (text.isBlank()) return
         hideKeyboard(address)
         open(Search.resolve(text))
-        if (!Store.flag("suggest", true)) return
-        Thread {
-            val fixed = Suggest.fix(text) ?: return@Thread
-            runOnUiThread {
-                if (isDestroyed || !unlocked) return@runOnUiThread
-                hintBar.text = "Did you mean: $fixed ?"
-                hintBar.visibility = View.VISIBLE
-                Ui.fadeIn(hintBar)
-                hintBar.setOnClickListener { hintBar.visibility = View.GONE; open(Search.resolve(fixed)) }
-            }
-        }.start()
     }
 
     private fun open(url: String) {
-        hintBar.visibility = View.GONE
         val t = tabs[cur]
         if (url.isEmpty()) {
             t.web?.destroy(); t.web = null; t.url = ""; t.title = "New tab"; t.icon = null
@@ -482,7 +462,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun newTab() { tabs.add(Tab()); hintBar.visibility = View.GONE; show(tabs.size - 1) }
+    private fun newTab() { tabs.add(Tab()); show(tabs.size - 1) }
 
     private fun showTabs() {
         Kit.panel(this, "Tabs", R.drawable.i_copy) { body, d ->

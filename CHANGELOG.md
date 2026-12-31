@@ -1,3 +1,7 @@
+## 1.8.0
+
+- Removed the Did you mean suggestion
+
 ## 1.7.0
 
 - The default search type is now All

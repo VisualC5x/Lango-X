@@ -10,11 +10,11 @@
 <a href="https://github.com/VisualC5x/Lango-X/issues"><img height="30" src="https://img.shields.io/badge/bug-report-D64545?style=plastic&logo=github&logoColor=white" alt="bug"></a>
 
 <a href="https://github.com/VisualC5x/Lango-X/actions"><img height="30" src="https://img.shields.io/github/actions/workflow/status/VisualC5x/Lango-X/release.yml?style=plastic&logo=githubactions&logoColor=white&label=Build" alt="Build"></a>
-<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.7.0-E8643C?style=plastic" alt="Release"></a>
+<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.8.0-E8643C?style=plastic" alt="Release"></a>
 <img height="30" src="https://img.shields.io/badge/Engines-36-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
 <img height="30" src="https://img.shields.io/badge/Connections-VLESS%20%7C%20Tor%20%7C%20Proxy-0079C1?style=plastic&logo=torproject&logoColor=white" alt="Connections">
 
-<img height="30" src="https://img.shields.io/badge/Version-v1.7.0-E8643C?style=plastic" alt="Version">
+<img height="30" src="https://img.shields.io/badge/Version-v1.8.0-E8643C?style=plastic" alt="Version">
 <img height="30" src="https://img.shields.io/badge/Language-Kotlin-8A2BE2?style=plastic&logo=kotlin&logoColor=white" alt="Language">
 <img height="30" src="https://img.shields.io/badge/Platforms-Android64-3FB911?style=plastic&logo=android&logoColor=white" alt="Platforms">
 
@@ -36,7 +36,6 @@ Lango X is a full private browser for Android. It keeps no history, wipes cookie
 | | |
 |---|---|
 | <img src="docs/icons/search.svg" width="18" alt=""> **Search** | 36 engines: Lango, Google, Brave, Bing, DuckDuckGo, Yahoo, Yandex, Startpage, Qwant, Ecosia, Mojeek, Swisscows, MetaGer, Baidu, Naver, Seznam, Ask, Wikipedia, YouTube, GitHub, Spotify, SoundCloud, Reddit, Stack Overflow, GitLab, npm, PyPI, Google Play, Steam, IMDb, Pinterest, Twitch, X, Amazon, eBay, Aparat, plus your own, 20 search types, two can be combined |
-| <img src="docs/icons/check.svg" width="18" alt=""> **Did you mean** | Offline spelling and site address suggestions |
 | <img src="docs/icons/globe.svg" width="18" alt=""> **Tabs** | Multiple tabs with optional restore |
 | <img src="docs/icons/bookmark-plus.svg" width="18" alt=""> **Shortcuts** | Up to 10 sites on the home page |
 | <img src="docs/icons/picture-in-picture-2.svg" width="18" alt=""> **Floating window** | Keep browsing over other apps |
@@ -71,7 +70,7 @@ Lango X is a full private browser for Android. It keeps no history, wipes cookie
 | [`Web.kt`](app/src/main/java/com/visualc5x/langox/Web.kt) | WebView hardening and blocker |
 | [`Media.kt`](app/src/main/java/com/visualc5x/langox/Media.kt) | Download, copy and share |
 | [`FloatService.kt`](app/src/main/java/com/visualc5x/langox/FloatService.kt) | Floating window |
-| [`Suggest.kt`](app/src/main/java/com/visualc5x/langox/Suggest.kt) | Did you mean |
+| [`Suggest.kt`](app/src/main/java/com/visualc5x/langox/Suggest.kt) | Offline suggestions |
 | [`App.kt`](app/src/main/java/com/visualc5x/langox/App.kt) | Storage, encryption, search engines |
 
 ## <img src="docs/icons/lock.svg" width="22" alt=""> Sensitive parts
@@ -121,7 +120,8 @@ Lango-X
 
 | Version | Highlights | File |
 |---|---|---|
-| **1.7.0** | All as default, themed Lango engine | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.7.0) |
+| **1.8.0** | Removed Did you mean | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.8.0) |
+| 1.7.0 | All as default, themed Lango engine | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.7.0) |
 | 1.6.0 | 36 search engines, better buttons, screenshot switch | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.6.0) |
 | 1.5.1 | Release links, new banner | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.5.1) |
 | 1.5.0 | In-app updates | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.5.0) |
