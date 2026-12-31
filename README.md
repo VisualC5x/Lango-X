@@ -10,11 +10,11 @@
 <a href="https://github.com/VisualC5x/Lango-X/issues"><img height="30" src="https://img.shields.io/badge/bug-report-D64545?style=plastic&logo=github&logoColor=white" alt="bug"></a>
 
 <a href="https://github.com/VisualC5x/Lango-X/actions"><img height="30" src="https://img.shields.io/github/actions/workflow/status/VisualC5x/Lango-X/release.yml?style=plastic&logo=githubactions&logoColor=white&label=Build" alt="Build"></a>
-<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.6.0-E8643C?style=plastic" alt="Release"></a>
+<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.7.0-E8643C?style=plastic" alt="Release"></a>
 <img height="30" src="https://img.shields.io/badge/Engines-36-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
 <img height="30" src="https://img.shields.io/badge/Connections-VLESS%20%7C%20Tor%20%7C%20Proxy-0079C1?style=plastic&logo=torproject&logoColor=white" alt="Connections">
 
-<img height="30" src="https://img.shields.io/badge/Version-v1.6.0-E8643C?style=plastic" alt="Version">
+<img height="30" src="https://img.shields.io/badge/Version-v1.7.0-E8643C?style=plastic" alt="Version">
 <img height="30" src="https://img.shields.io/badge/Language-Kotlin-8A2BE2?style=plastic&logo=kotlin&logoColor=white" alt="Language">
 <img height="30" src="https://img.shields.io/badge/Platforms-Android64-3FB911?style=plastic&logo=android&logoColor=white" alt="Platforms">
 
@@ -121,7 +121,8 @@ Lango-X
 
 | Version | Highlights | File |
 |---|---|---|
-| **1.6.0** | 36 search engines, better buttons, screenshot switch | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.6.0) |
+| **1.7.0** | All as default, themed Lango engine | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.7.0) |
+| 1.6.0 | 36 search engines, better buttons, screenshot switch | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.6.0) |
 | 1.5.1 | Release links, new banner | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.5.1) |
 | 1.5.0 | In-app updates | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.5.0) |
 | 1.4.1 | Icon fix | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.1) |

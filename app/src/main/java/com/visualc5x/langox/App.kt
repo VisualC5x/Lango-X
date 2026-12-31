@@ -108,7 +108,7 @@ class Engine(val name: String, val url: String, val safeOff: String = "")
 
 object Search {
     val engines = listOf(
-        Engine("Lango", "https://lite.duckduckgo.com/lite/?q=%s", "&kp=-2"),
+        Engine("Lango", "https://www.google.com/search?q=%s", "&safe=off"),
         Engine("Google", "https://www.google.com/search?q=%s", "&safe=off"),
         Engine("Brave", "https://search.brave.com/search?q=%s", "&safesearch=off"),
         Engine("Bing", "https://www.bing.com/search?q=%s", "&adlt=off"),
@@ -146,7 +146,7 @@ object Search {
         Engine("Aparat", "https://www.aparat.com/search/%s"),
     )
     val kinds = listOf(
-        Kind("Web", R.drawable.i_globe),
+        Kind("All", R.drawable.i_globe),
         Kind("Images", R.drawable.i_image, media = "images"),
         Kind("GIFs", R.drawable.i_film, "gif", "images"),
         Kind("Videos", R.drawable.i_video, media = "videos"),
@@ -172,7 +172,7 @@ object Search {
     fun toggle(k: Kind) {
         if (k in picked) picked.remove(k)
         else {
-            if (k.name == "Web") picked.clear() else picked.removeAll { it.name == "Web" }
+            if (k.name == "All") picked.clear() else picked.removeAll { it.name == "All" }
             if (picked.size == 2) picked.removeAt(0)
             picked.add(k)
         }
@@ -202,7 +202,7 @@ object Search {
     fun resolve(input: String): String {
         val t = input.trim()
         if (t.startsWith("http://") || t.startsWith("https://")) return t
-        val plain = picked.all { it.name == "Web" }
+        val plain = picked.all { it.name == "All" }
         if (!t.contains(' ') && t.contains('.') && plain) return "https://$t"
         val e = current()
         val words = (listOf(t) + picked.map { it.words }).filter { it.isNotEmpty() }.joinToString(" ")
@@ -210,12 +210,12 @@ object Search {
         val media = picked.firstOrNull { it.media.isNotEmpty() }?.media.orEmpty()
         var url = when {
             media.isEmpty() -> e.url.replace("%s", q)
-            e.name == "Google" -> "https://www.google.com/search?q=$q&tbm=" +
+            e.name == "Google" || e.name == "Lango" -> "https://www.google.com/search?q=$q&tbm=" +
                 mapOf("images" to "isch", "videos" to "vid", "news" to "nws")[media] +
                 if (picked.any { it.name == "GIFs" }) "&tbs=itp:animated" else ""
             e.name == "Bing" -> "https://www.bing.com/$media/search?q=$q"
             e.name == "Brave" -> "https://search.brave.com/$media?q=$q"
-            e.name == "DuckDuckGo" || e.name == "Lango" -> "https://duckduckgo.com/?q=$q&iax=$media&ia=$media"
+            e.name == "DuckDuckGo" -> "https://duckduckgo.com/?q=$q&iax=$media&ia=$media"
             else -> e.url.replace("%s", Uri.encode("$words $media"))
         }
         if (!Store.flag("safe", false)) url += e.safeOff

@@ -1,3 +1,8 @@
+## 1.7.0
+
+- The default search type is now All
+- The Lango engine uses Google results with a Lango X theme, only inside the app
+
 ## 1.6.0
 
 - 36 search engines, including GitHub, Spotify, YouTube and Reddit

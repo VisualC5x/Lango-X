@@ -122,7 +122,28 @@ object Web {
         return u.toString()
     }
 
+    private const val SKIN =
+        "(()=>{if(!document.body||document.getElementById('lx-skin'))return;" +
+        "const s=document.createElement('style');s.id='lx-skin';s.textContent=" +
+        "'html,body,#main,#cnt,header,#searchform,.sfbg{background:#0B0B0C!important}" +
+        "#logo,#qslc,header a[href^=\"/webhp\"]{visibility:hidden!important}" +
+        "textarea,input[type=text],input[type=search]{color:#EDEDEF!important}" +
+        "form[role=search]>div:first-child{border-radius:28px!important;border:1px solid #3A3A40!important}" +
+        "a h3,a [role=heading]{color:#F4F4F6!important}" +
+        "#lx-bar{font:700 22px monospace;letter-spacing:3px;color:#F4F4F6;text-align:center;padding:14px 0 8px}" +
+        "#lx-bar span{display:block;width:74px;height:3px;background:#F4F4F6;margin:5px auto 0;border-radius:2px}';" +
+        "document.head.appendChild(s);const b=document.createElement('div');b.id='lx-bar';b.textContent='LANGO X';" +
+        "b.appendChild(document.createElement('span'));document.body.prepend(b)})()"
+
+    private fun skin(v: WebView, url: String) {
+        val host = Uri.parse(url).host.orEmpty()
+        if (Search.current().name == "Lango" && host.startsWith("www.google.") && Uri.parse(url).path == "/search")
+            v.evaluateJavascript(SKIN, null)
+    }
+
     open class Client : WebViewClient() {
+        override fun onPageCommitVisible(v: WebView, url: String) = skin(v, url)
+        override fun onPageFinished(v: WebView, url: String) = skin(v, url)
         override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
             if (Store.flag("adblock", true) && !r.isForMainFrame && AdBlock.blocked(r.url.host.orEmpty()))
                 return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
