@@ -1,3 +1,8 @@
+## 1.5.1
+
+- Releases and repository links in Settings, Updates
+- Softer grey moving grid on the banner
+
 ## 1.5.0
 
 - In-app updates: checks GitHub releases, shows what is new and installs the APK

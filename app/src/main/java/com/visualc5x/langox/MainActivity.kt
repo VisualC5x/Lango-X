@@ -181,7 +181,7 @@ class MainActivity : Activity() {
     }
 
     private fun settings() {
-        SettingsPanel(this) { if (unlocked) { show(cur); notification() } }.show()
+        SettingsPanel(this, { newTab(); open(it) }) { if (unlocked) { show(cur); notification() } }.show()
     }
 
     private fun ic(res: Int) = Ui.icon(this, res)

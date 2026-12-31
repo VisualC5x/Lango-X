@@ -15,6 +15,7 @@ import java.security.MessageDigest
 class Release(val version: String, val notes: String, val url: String, val digest: String)
 
 object Updater {
+    const val REPO = "https://github.com/VisualC5x/Lango-X"
     private const val LATEST = "https://api.github.com/repos/VisualC5x/Lango-X/releases/latest"
     private const val AGENT = "LangoX"
     @Volatile private var busy = false

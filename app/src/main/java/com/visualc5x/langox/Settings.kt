@@ -5,11 +5,13 @@ import android.app.Dialog
 import android.widget.LinearLayout
 import org.json.JSONObject
 
-class SettingsPanel(private val a: Activity, private val onClose: () -> Unit) {
+class SettingsPanel(private val a: Activity, private val openLink: (String) -> Unit, private val onClose: () -> Unit) {
     private lateinit var col: LinearLayout
     private var netChanged = false
 
     private val modes = listOf("direct" to "Direct", "proxy" to "Proxy", "config" to "Config (VLESS and more)", "tor" to "Tor network")
+
+    private var panel: Dialog? = null
 
     fun show(): Dialog = Kit.panel(a, "Settings", R.drawable.i_settings, onClose = {
         if (netChanged) {
@@ -17,7 +19,7 @@ class SettingsPanel(private val a: Activity, private val onClose: () -> Unit) {
             Kit.toast(a, Net.error)
         }
         onClose()
-    }) { body, _ -> col = body; build() }
+    }) { body, d -> panel = d; col = body; build() }
 
     private fun build() {
         col.removeAllViews()
@@ -82,6 +84,9 @@ class SettingsPanel(private val a: Activity, private val onClose: () -> Unit) {
         item(R.drawable.i_download, "Check for update", "Installed version " + Updater.installed(a)) {
             Updater.check(a, silent = false)
         }
+
+        item(R.drawable.i_link, "All releases", Updater.REPO + "/releases") { panel?.dismiss(); openLink(Updater.REPO + "/releases") }
+        item(R.drawable.i_code, "Repository", Updater.REPO) { panel?.dismiss(); openLink(Updater.REPO) }
 
         section("Appearance")
         val font = Ui.fonts.indexOfFirst { it.second == Store.str("font", "jetbrains") }.coerceAtLeast(0)
