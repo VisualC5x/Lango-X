@@ -1,3 +1,7 @@
+## 1.8.2
+
+- Signed with a permanent key, so later versions install over this one
+
 ## 1.8.1
 
 - Lango theme: one clean search box, no empty gap under the title, black background everywhere
