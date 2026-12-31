@@ -64,6 +64,7 @@ object Kit {
             setImageDrawable(Ui.icon(a, R.drawable.i_x, tint = Ui.DIM))
             setPadding(dp(a, 8), dp(a, 8), dp(a, 8), dp(a, 8))
             setOnClickListener { d.dismiss() }
+            Ui.press(this, circle = true)
         }, LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)))
         card.addView(head)
         val height = a.resources.displayMetrics.heightPixels
@@ -138,13 +139,13 @@ object Kit {
         }
     }
 
-    fun button(c: Context, label: String, icon: Int, onClick: () -> Unit) = Ui.text(c, label, 14f, Ui.BG).apply {
+    fun button(c: Context, label: String, icon: Int, onClick: () -> Unit) = LinearLayout(c).apply {
         background = Ui.box(c, Ui.FG, 22, Ui.FG)
         gravity = Gravity.CENTER
         setPadding(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 12))
-        val d = Ui.icon(c, icon, 18, Ui.BG)
-        setCompoundDrawablesRelative(d, null, null, null)
-        compoundDrawablePadding = dp(c, 8)
+        addView(ImageView(c).apply { setImageDrawable(Ui.icon(c, icon, 18, Ui.BG)) },
+            LinearLayout.LayoutParams(dp(c, 18), dp(c, 18)).apply { marginEnd = dp(c, 8) })
+        addView(Ui.text(c, label, 14f, Ui.BG).apply { includeFontPadding = false })
         setOnClickListener { onClick() }
         Ui.press(this, 22)
     }

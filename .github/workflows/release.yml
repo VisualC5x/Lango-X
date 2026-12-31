@@ -26,7 +26,7 @@ jobs:
       - name: Fetch search engine icons
         run: |
           mkdir -p app/src/main/assets/engines
-          for e in Google:google.com Brave:brave.com Bing:bing.com DuckDuckGo:duckduckgo.com Yahoo:yahoo.com Yandex:yandex.com; do
+          for e in "Google:google.com" "Brave:brave.com" "Bing:bing.com" "DuckDuckGo:duckduckgo.com" "Yahoo:yahoo.com" "Yandex:yandex.com" "Startpage:startpage.com" "Qwant:qwant.com" "Ecosia:ecosia.org" "Mojeek:mojeek.com" "Swisscows:swisscows.com" "MetaGer:metager.org" "Baidu:baidu.com" "Naver:naver.com" "Seznam:seznam.cz" "Ask:ask.com" "Wikipedia:wikipedia.org" "YouTube:youtube.com" "GitHub:github.com" "Spotify:open.spotify.com" "SoundCloud:soundcloud.com" "Reddit:reddit.com" "Stack Overflow:stackoverflow.com" "GitLab:gitlab.com" "npm:npmjs.com" "PyPI:pypi.org" "Google Play:play.google.com" "Steam:store.steampowered.com" "IMDb:imdb.com" "Pinterest:pinterest.com" "Twitch:twitch.tv" "X:x.com" "Amazon:amazon.com" "eBay:ebay.com" "Aparat:aparat.com"; do
             curl -sSfL "https://www.google.com/s2/favicons?domain=${e#*:}&sz=128" -o "app/src/main/assets/engines/${e%:*}.png" || rm -f "app/src/main/assets/engines/${e%:*}.png"
           done
       - name: Signing key

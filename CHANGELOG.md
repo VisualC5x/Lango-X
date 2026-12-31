@@ -1,3 +1,10 @@
+## 1.6.0
+
+- 36 search engines, including GitHub, Spotify, YouTube and Reddit
+- Press animation stays on the button itself, round for round buttons
+- Allow or block screenshots in Settings, applied immediately
+- Centered shortcut and action tiles and aligned Create button
+
 ## 1.5.1
 
 - Releases and repository links in Settings, Updates

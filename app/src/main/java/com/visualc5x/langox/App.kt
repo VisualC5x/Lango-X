@@ -115,6 +115,35 @@ object Search {
         Engine("DuckDuckGo", "https://duckduckgo.com/?q=%s", "&kp=-2"),
         Engine("Yahoo", "https://search.yahoo.com/search?p=%s", "&vm=p"),
         Engine("Yandex", "https://yandex.com/search/?text=%s"),
+        Engine("Startpage", "https://www.startpage.com/sp/search?query=%s", "&qadf=none"),
+        Engine("Qwant", "https://www.qwant.com/?q=%s", "&s=0"),
+        Engine("Ecosia", "https://www.ecosia.org/search?q=%s"),
+        Engine("Mojeek", "https://www.mojeek.com/search?q=%s", "&safe=0"),
+        Engine("Swisscows", "https://swisscows.com/en/web?query=%s"),
+        Engine("MetaGer", "https://metager.org/meta/meta.ger3?eingabe=%s"),
+        Engine("Baidu", "https://www.baidu.com/s?wd=%s"),
+        Engine("Naver", "https://search.naver.com/search.naver?query=%s"),
+        Engine("Seznam", "https://search.seznam.cz/?q=%s"),
+        Engine("Ask", "https://www.ask.com/web?q=%s"),
+        Engine("Wikipedia", "https://www.wikipedia.org/w/index.php?search=%s"),
+        Engine("YouTube", "https://www.youtube.com/results?search_query=%s"),
+        Engine("GitHub", "https://github.com/search?q=%s"),
+        Engine("Spotify", "https://open.spotify.com/search/%s"),
+        Engine("SoundCloud", "https://soundcloud.com/search?q=%s"),
+        Engine("Reddit", "https://www.reddit.com/search/?q=%s"),
+        Engine("Stack Overflow", "https://stackoverflow.com/search?q=%s"),
+        Engine("GitLab", "https://gitlab.com/search?search=%s"),
+        Engine("npm", "https://www.npmjs.com/search?q=%s"),
+        Engine("PyPI", "https://pypi.org/search/?q=%s"),
+        Engine("Google Play", "https://play.google.com/store/search?q=%s"),
+        Engine("Steam", "https://store.steampowered.com/search/?term=%s"),
+        Engine("IMDb", "https://www.imdb.com/find/?q=%s"),
+        Engine("Pinterest", "https://www.pinterest.com/search/pins/?q=%s"),
+        Engine("Twitch", "https://www.twitch.tv/search?term=%s"),
+        Engine("X", "https://x.com/search?q=%s"),
+        Engine("Amazon", "https://www.amazon.com/s?k=%s"),
+        Engine("eBay", "https://www.ebay.com/sch/i.html?_nkw=%s"),
+        Engine("Aparat", "https://www.aparat.com/search/%s"),
     )
     val kinds = listOf(
         Kind("Web", R.drawable.i_globe),
@@ -165,7 +194,8 @@ object Search {
     }
     fun forUrl(url: String): Engine? {
         val host = Uri.parse(url).host.orEmpty()
-        return engines.drop(1).firstOrNull { host.endsWith(Uri.parse(it.url).host.orEmpty().removePrefix("www.").removePrefix("search.")) }
+        fun domain(e: Engine) = Uri.parse(e.url).host.orEmpty().removePrefix("www.").removePrefix("search.")
+        return engines.drop(1).filter { host == domain(it) || host.endsWith("." + domain(it)) }.maxByOrNull { domain(it).length }
     }
     fun current() = all().firstOrNull { it.name == Store.str("engine") } ?: engines[0]
 
@@ -226,9 +256,11 @@ object Ui {
         v.setCompoundDrawablesRelative(icon(v.context, res, size), null, null, null)
         v.compoundDrawablePadding = dp(v.context, 12)
     }
-    fun press(v: View, radius: Int = 18) {
+    fun press(v: View, radius: Int = 18, circle: Boolean = false) {
         v.isClickable = true
-        v.foreground = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, box(v.context, 0xFFFFFFFF.toInt(), radius))
+        val mask = box(v.context, 0xFFFFFFFF.toInt(), radius)
+        if (circle) mask.shape = GradientDrawable.OVAL
+        v.foreground = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, mask)
         v.stateListAnimator = StateListAnimator().apply {
             fun to(x: Float) = AnimatorSet().apply {
                 playTogether(ObjectAnimator.ofFloat(v, "scaleX", x), ObjectAnimator.ofFloat(v, "scaleY", x))

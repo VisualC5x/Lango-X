@@ -10,11 +10,11 @@
 <a href="https://github.com/VisualC5x/Lango-X/issues"><img height="30" src="https://img.shields.io/badge/bug-report-D64545?style=plastic&logo=github&logoColor=white" alt="bug"></a>
 
 <a href="https://github.com/VisualC5x/Lango-X/actions"><img height="30" src="https://img.shields.io/github/actions/workflow/status/VisualC5x/Lango-X/release.yml?style=plastic&logo=githubactions&logoColor=white&label=Build" alt="Build"></a>
-<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.5.1-E8643C?style=plastic" alt="Release"></a>
-<img height="30" src="https://img.shields.io/badge/Engines-7%2B-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
+<a href="https://github.com/VisualC5x/Lango-X/releases"><img height="30" src="https://img.shields.io/badge/Release-v1.6.0-E8643C?style=plastic" alt="Release"></a>
+<img height="30" src="https://img.shields.io/badge/Engines-36-8A2BE2?style=plastic&logo=duckduckgo&logoColor=white" alt="Engines">
 <img height="30" src="https://img.shields.io/badge/Connections-VLESS%20%7C%20Tor%20%7C%20Proxy-0079C1?style=plastic&logo=torproject&logoColor=white" alt="Connections">
 
-<img height="30" src="https://img.shields.io/badge/Version-v1.5.1-E8643C?style=plastic" alt="Version">
+<img height="30" src="https://img.shields.io/badge/Version-v1.6.0-E8643C?style=plastic" alt="Version">
 <img height="30" src="https://img.shields.io/badge/Language-Kotlin-8A2BE2?style=plastic&logo=kotlin&logoColor=white" alt="Language">
 <img height="30" src="https://img.shields.io/badge/Platforms-Android64-3FB911?style=plastic&logo=android&logoColor=white" alt="Platforms">
 
@@ -35,7 +35,7 @@ Lango X is a full private browser for Android. It keeps no history, wipes cookie
 
 | | |
 |---|---|
-| <img src="docs/icons/search.svg" width="18" alt=""> **Search** | Lango, Google, Brave, Bing, DuckDuckGo, Yahoo, Yandex and your own, 20 search types, two can be combined |
+| <img src="docs/icons/search.svg" width="18" alt=""> **Search** | 36 engines: Lango, Google, Brave, Bing, DuckDuckGo, Yahoo, Yandex, Startpage, Qwant, Ecosia, Mojeek, Swisscows, MetaGer, Baidu, Naver, Seznam, Ask, Wikipedia, YouTube, GitHub, Spotify, SoundCloud, Reddit, Stack Overflow, GitLab, npm, PyPI, Google Play, Steam, IMDb, Pinterest, Twitch, X, Amazon, eBay, Aparat, plus your own, 20 search types, two can be combined |
 | <img src="docs/icons/check.svg" width="18" alt=""> **Did you mean** | Offline spelling and site address suggestions |
 | <img src="docs/icons/globe.svg" width="18" alt=""> **Tabs** | Multiple tabs with optional restore |
 | <img src="docs/icons/bookmark-plus.svg" width="18" alt=""> **Shortcuts** | Up to 10 sites on the home page |
@@ -121,7 +121,8 @@ Lango-X
 
 | Version | Highlights | File |
 |---|---|---|
-| **1.5.1** | Release links, new banner | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.5.1) |
+| **1.6.0** | 36 search engines, better buttons, screenshot switch | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.6.0) |
+| 1.5.1 | Release links, new banner | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.5.1) |
 | 1.5.0 | In-app updates | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.5.0) |
 | 1.4.1 | Icon fix | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.1) |
 | 1.4.0 | Search types, new top bar and search page | [APK](https://github.com/VisualC5x/Lango-X/releases/tag/v1.4.0) |

@@ -2,6 +2,7 @@ package com.visualc5x.langox
 
 import android.app.Activity
 import android.app.Dialog
+import android.view.WindowManager
 import android.widget.LinearLayout
 import org.json.JSONObject
 
@@ -65,7 +66,15 @@ class SettingsPanel(private val a: Activity, private val openLink: (String) -> U
         toggle(R.drawable.i_eraser, "Remove tracking parameters", "strip", true)
         toggle(R.drawable.i_fingerprint, "Anti fingerprinting", "antifp", true)
         toggle(R.drawable.i_flame, "Wipe when leaving", "autowipe", false)
-        toggle(R.drawable.i_camera_off, "Block screenshots", "secure", true)
+        val blocked = Store.flag("secure", true)
+        col.addView(Kit.row(a, Item(Ui.icon(a, R.drawable.i_camera_off), "Allow screenshots") {
+            Store.set("secure", !blocked)
+            listOfNotNull(a.window, panel?.window).forEach {
+                if (blocked) it.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else it.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+            build()
+        }, Kit.switch(a, !blocked)), Ui.row(a, col))
         toggle(R.drawable.i_copy, "Keep tabs after closing", "restore", false)
         item(R.drawable.i_key, "App password", if (Store.locked) "On. Tap to change" else "Off") {
             Kit.ask(a, "New password", password = true) { Store.setPassword(it); build() }

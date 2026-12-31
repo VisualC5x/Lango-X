@@ -108,9 +108,9 @@ class MainActivity : Activity() {
         setImageDrawable(Ui.icon(context, res))
         contentDescription = label
         background = null
-        minimumWidth = dp(40); minimumHeight = dp(42)
+        layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
         setOnClickListener { onClick() }
-        Ui.press(this, 22)
+        Ui.press(this, circle = true)
     }
 
     private fun input(hint: String, onGo: (String) -> Unit) = EditText(this).apply {
@@ -432,26 +432,26 @@ class MainActivity : Activity() {
     }
 
     private fun label(col: LinearLayout, text: String) =
-        col.addView(Ui.text(this, text, 11f, Ui.DIM), Ui.row(this, col, top = 24))
+        col.addView(Ui.text(this, text, 11f, Ui.DIM).apply { gravity = Gravity.CENTER }, Ui.row(this, col, top = 24))
 
     private fun grid(col: LinearLayout, tiles: List<Triple<android.graphics.drawable.Drawable, String, () -> Unit>>,
                      onLong: ((Int) -> Unit)? = null) {
         tiles.chunked(4).forEachIndexed { r, part ->
-            val row = LinearLayout(this)
-            for (c in 0 until 4) {
+            val row = LinearLayout(this).apply { weightSum = 4f; gravity = Gravity.CENTER_HORIZONTAL }
+            part.forEachIndexed { c, (icon, name, action) ->
                 val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-                part.getOrNull(c)?.let { (icon, name, action) ->
-                    cell.addView(ImageView(this).apply {
-                        setImageDrawable(icon)
-                        background = Ui.box(context, radius = 18)
-                        val pad = if (icon is Badge) dp(9) else dp(16)
-                        setPadding(pad, pad, pad, pad)
-                    }, LinearLayout.LayoutParams(dp(56), dp(56)))
-                    cell.addView(Ui.text(this, name, 11f, Ui.DIM).apply { gravity = Gravity.CENTER; maxLines = 1 })
-                    cell.setOnClickListener { action() }
-                    Ui.press(cell)
-                    if (onLong != null) cell.setOnLongClickListener { onLong(r * 4 + c); true }
-                }
+                cell.addView(ImageView(this).apply {
+                    setImageDrawable(icon)
+                    background = Ui.box(context, radius = 18)
+                    val pad = if (icon is Badge) dp(9) else dp(16)
+                    setPadding(pad, pad, pad, pad)
+                    contentDescription = name
+                    setOnClickListener { action() }
+                    if (onLong != null) setOnLongClickListener { onLong(r * 4 + c); true }
+                    Ui.press(this)
+                }, LinearLayout.LayoutParams(dp(56), dp(56)))
+                cell.addView(Ui.text(this, name, 11f, Ui.DIM).apply { gravity = Gravity.CENTER; maxLines = 1 },
+                    LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
                 row.addView(cell, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             }
             col.addView(row, Ui.row(this, col, top = 10))
@@ -470,7 +470,7 @@ class MainActivity : Activity() {
             val u = Kit.field(this, "Address", url)
             body.addView(n, Ui.row(this, body))
             body.addView(u, Ui.row(this, body))
-            body.addView(Kit.button(this, "Save", R.drawable.i_check) {
+            body.addView(Kit.button(this, "Create", R.drawable.i_check) {
                 var a = u.text.toString().trim()
                 if (a.isEmpty()) return@button
                 if (!a.contains("://")) a = "https://$a"
@@ -495,6 +495,7 @@ class MainActivity : Activity() {
                     setImageDrawable(ic(R.drawable.i_x))
                     setPadding(dp(8), dp(8), dp(8), dp(8))
                     layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+                    Ui.press(this, circle = true)
                     setOnClickListener {
                         d.dismiss()
                         t.web?.let { w -> content.removeView(w); w.destroy() }
